@@ -228,7 +228,7 @@ export async function renderShareCardBlob(reading: PalmReading): Promise<Blob> {
   ctx.fillStyle = 'rgba(231, 226, 248, 0.6)';
   ctx.font = '500 18px system-ui, sans-serif';
   ctx.fillText(
-    `Glücks-Snack: ${reading.luckySnack}  •  Glückszahl: ${reading.luckyNumber}`,
+    `Kleines Omen: ${reading.luckySnack}  •  Glückszahl: ${reading.luckyNumber}`,
     W / 2,
     H - 56
   );

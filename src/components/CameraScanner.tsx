@@ -377,7 +377,7 @@ export function CameraScanner({
       {showDemoPicker && (
         <div className="demo-drawer">
           <div className="demo-drawer-head">
-            <span>Kein Bock, die Hand hochzuhalten? Teste eine Demo-Hand:</span>
+            <span>Gerade keine Hand frei? Probiere eine Beispiel-Hand aus dem Archiv:</span>
           </div>
           <div className="demo-grid">
             {DEMO_HAND_PRESETS.map((preset) => (

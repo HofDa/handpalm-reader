@@ -3,7 +3,7 @@ import {
   AlertTriangle,
   Camera,
   Check,
-  Cookie,
+  Compass,
   Download,
   Hand,
   Hash,
@@ -116,7 +116,7 @@ export function ReadingResult({
       <section className="panel-card">
         <div className="section-head">
           <h3>Deine erkannten Handlinien</h3>
-          <span className="section-hint">Tippe auf eine Linie für die ganze Wahrheit</span>
+          <span className="section-hint">Tippe auf eine Linie, um zwischen den Falten zu lesen</span>
         </div>
 
         <div className="lines-split">
@@ -194,8 +194,8 @@ export function ReadingResult({
       {/* Hilarious Stats */}
       <section className="panel-card">
         <div className="section-head">
-          <h3>Hochseriöse Lebens-Statistiken</h3>
-          <span className="section-hint">Aus Linienlänge, Tiefe & Bauchgefühl berechnet</span>
+          <h3>Feine Begabungen & Charme-Signatur</h3>
+          <span className="section-hint">Aus Linienlänge, Schwung und Bauchgefühl gelesen</span>
         </div>
 
         <div className="stats-list">
@@ -226,10 +226,10 @@ export function ReadingResult({
         <div className="extras-grid">
           <div className="extra-tile">
             <div className="extra-icon gold">
-              <Cookie size={18} />
+              <Compass size={18} />
             </div>
             <div>
-              <small>Glücks-Snack</small>
+              <small>Kleines Omen</small>
               <strong>{reading.luckySnack}</strong>
             </div>
           </div>
@@ -249,7 +249,7 @@ export function ReadingResult({
               <AlertTriangle size={18} />
             </div>
             <div>
-              <small>Warnung des Tages</small>
+              <small>Rat des Tages</small>
               <strong>{reading.dailyWarning}</strong>
             </div>
           </div>

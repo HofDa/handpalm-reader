@@ -34,7 +34,7 @@ const LINE_META: Record<PalmLineId, { name: string; color: string }> = {
   head: { name: 'Kopflinie', color: '#4cd7ff' },
   life: { name: 'Lebenslinie', color: '#3ef0b4' },
   fate: { name: 'Schicksalslinie', color: '#f4c95d' },
-  bonus: { name: 'Kaffee- & Chaos-Falte', color: '#b78bfa' },
+  bonus: { name: 'Mondberg-Falte', color: '#b78bfa' },
 };
 
 function clamp(v: number, min: number, max: number): number {
@@ -107,26 +107,26 @@ export function assessFrameQuality(buf: PixelBuffer): FrameQuality {
   const skinCoverage = total > 0 ? skinCount / total : 0;
   const sharpness = total > 0 ? clamp(edgeEnergy / (total * 22), 0, 1) : 0;
 
-  let hint = 'Perfekt! Jetzt abdrücken & die Wahrheit ertragen.';
+  let hint = 'Wunderbar – jetzt liegt alles auf der Hand. Auslösen!';
   let status: FrameQuality['status'] = 'good';
   let ready = true;
 
   if (brightness < 0.17) {
     status = 'low';
     ready = false;
-    hint = 'Ziemlich dunkel – bist du in einer Wahrsager-Höhle? Mehr Licht!';
+    hint = 'Etwas schummrig – ein bisschen mehr Licht bringt deine Linien zum Sprechen.';
   } else if (brightness > 0.92) {
     status = 'warn';
     ready = false;
-    hint = 'Zu grell! Deine Hand blendet selbst das Orakel.';
+    hint = 'Sehr strahlend – dreh die Hand leicht aus dem direkten Licht.';
   } else if (skinCoverage < 0.16) {
     status = 'warn';
     ready = false;
-    hint = 'Handfläche flach in den Rahmen halten – nicht winken!';
+    hint = 'Handfläche offen in den Rahmen halten – nicht schüchtern winken.';
   } else if (sharpness < 0.12) {
     status = 'warn';
     ready = true;
-    hint = 'Kurz ruhig halten, die Kristallkugel fokussiert noch…';
+    hint = 'Einen Augenblick ruhig halten – feine Linien mögen keine Eile.';
   }
 
   return { brightness, sharpness, skinCoverage, ready, status, hint };
