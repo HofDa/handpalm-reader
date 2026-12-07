@@ -93,10 +93,12 @@ export function ReadingResult({
 
       {/* Hero Archetype Card */}
       <section className="hero-reading-card">
-        <div className="oracle-stamp">{reading.oracleStamp}</div>
-        <div className="archetype-badge">
-          <Sparkles size={14} />
-          <span>{reading.archetypeBadge}</span>
+        <div className="hero-badges-row">
+          <div className="oracle-stamp">{reading.oracleStamp}</div>
+          <div className="archetype-badge">
+            <Sparkles size={14} />
+            <span>{reading.archetypeBadge}</span>
+          </div>
         </div>
         <h2 className="archetype-title">{reading.archetypeTitle}</h2>
         <p className="opening-quip">{reading.openingQuip}</p>
