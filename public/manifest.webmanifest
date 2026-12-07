@@ -1,0 +1,20 @@
+{
+  "name": "Aurelia Noctis – Das Hand-Orakel",
+  "short_name": "Aurelia Noctis",
+  "description": "Scanne deine Hand mit der Kamera und enthülle die verborgenen Zeichen deiner Handlinien.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c0918",
+  "theme_color": "#0c0918",
+  "orientation": "portrait",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

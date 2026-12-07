@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1b1338"/>
+      <stop offset="100%" stop-color="#0b0816"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffe082"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)"/>
+  <circle cx="64" cy="64" r="52" fill="none" stroke="url(#gold)" stroke-opacity="0.25" stroke-width="2" stroke-dasharray="4 6"/>
+  <!-- Stylized open palm -->
+  <path
+    d="M44 98 C34 92 29 80 29 66 L29 52 C29 48 35 48 35 52 L35 63
+       L37 33 C37 28 44 28 44 33 L45 57
+       L49 23 C49 18 57 18 57 23 L57 55
+       L63 26 C63 21 71 21 71 26 L69 57
+       L77 35 C79 30 86 33 84 38 L76 67
+       L88 57 C92 53 98 59 94 64 L80 86 C75 95 66 102 55 102 C51 102 47 101 44 98 Z"
+    fill="#24194a"
+    stroke="url(#gold)"
+    stroke-width="3"
+    stroke-linejoin="round"
+  />
+  <!-- Glowing palm lines -->
+  <path d="M39 67 Q56 62 74 68" fill="none" stroke="#ff6b8b" stroke-width="3" stroke-linecap="round"/>
+  <path d="M39 75 Q56 76 72 82" fill="none" stroke="#4cd7ff" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M48 73 Q46 86 58 95" fill="none" stroke="#3ef0b4" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Sparkle -->
+  <path d="M97 22 L100 30 L108 33 L100 36 L97 44 L94 36 L86 33 L94 30 Z" fill="#ffe082"/>
+</svg>
