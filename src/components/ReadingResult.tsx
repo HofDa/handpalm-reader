@@ -196,7 +196,7 @@ export function ReadingResult({
       {/* Hilarious Stats */}
       <section className="panel-card">
         <div className="section-head">
-          <h3>Feine Begabungen & Charme-Signatur</h3>
+          <h3>Amtlich vermessene Spezialbegabungen</h3>
           <span className="section-hint">Aus Linienlänge, Schwung und Bauchgefühl gelesen</span>
         </div>
 

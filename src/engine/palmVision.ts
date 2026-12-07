@@ -107,26 +107,26 @@ export function assessFrameQuality(buf: PixelBuffer): FrameQuality {
   const skinCoverage = total > 0 ? skinCount / total : 0;
   const sharpness = total > 0 ? clamp(edgeEnergy / (total * 22), 0, 1) : 0;
 
-  let hint = 'Wunderbar – jetzt liegt alles auf der Hand. Auslösen!';
+  let hint = 'Perfekt – jetzt liegt alles auf der Hand. Auslösen, bevor sie es sich anders überlegt!';
   let status: FrameQuality['status'] = 'good';
   let ready = true;
 
   if (brightness < 0.17) {
     status = 'low';
     ready = false;
-    hint = 'Etwas schummrig – ein bisschen mehr Licht bringt deine Linien zum Sprechen.';
+    hint = 'Zu duster – selbst das Orakel sieht hier nur Schwarz. Mehr Licht, bitte!';
   } else if (brightness > 0.92) {
     status = 'warn';
     ready = false;
-    hint = 'Sehr strahlend – dreh die Hand leicht aus dem direkten Licht.';
+    hint = 'Zu hell – deine Hand ist geblendet von sich selbst. Etwas aus dem Licht drehen.';
   } else if (skinCoverage < 0.16) {
     status = 'warn';
     ready = false;
-    hint = 'Handfläche offen in den Rahmen halten – nicht schüchtern winken.';
+    hint = 'Handfläche in den Rahmen – nicht winken, wir sind hier nicht am Bahnsteig.';
   } else if (sharpness < 0.12) {
     status = 'warn';
     ready = true;
-    hint = 'Einen Augenblick ruhig halten – feine Linien mögen keine Eile.';
+    hint = 'Stillhalten! Deine Linien tanzen gerade Polka.';
   }
 
   return { brightness, sharpness, skinCoverage, ready, status, hint };

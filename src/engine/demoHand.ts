@@ -14,7 +14,7 @@ export const DEMO_HAND_PRESETS: DemoHandPreset[] = [
   {
     id: 'mondlicht',
     label: 'Die Freigeist-Hand',
-    subtitle: 'Geschwungene Kopflinie & viel Charme',
+    subtitle: 'Denkt um Ecken, die es noch gar nicht gibt',
     skinBase: '#e3b494',
     skinShadow: '#c78f6c',
     creaseColor: '#7a4932',
@@ -23,7 +23,7 @@ export const DEMO_HAND_PRESETS: DemoHandPreset[] = [
   {
     id: 'herz',
     label: 'Die Herzblut-Hand',
-    subtitle: 'Tiefe Herzlinie, warmes Temperament',
+    subtitle: 'Weint bei Otter-Dokus, steht dazu',
     skinBase: '#d49d79',
     skinShadow: '#b47855',
     creaseColor: '#693c26',
@@ -32,7 +32,7 @@ export const DEMO_HAND_PRESETS: DemoHandPreset[] = [
   {
     id: 'glueck',
     label: 'Das goldene Händchen',
-    subtitle: 'Markante Schicksals- & Mondlinie',
+    subtitle: 'Vom Schicksal mit Glitzer beklebt',
     skinBase: '#c68863',
     skinShadow: '#9e6543',
     creaseColor: '#562f1c',

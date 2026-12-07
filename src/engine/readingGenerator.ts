@@ -19,30 +19,32 @@ export const HUMOR_MODES: Array<{
     id: 'witzig',
     label: 'Mondschein',
     emoji: '🌙',
-    tagline: 'Geistreich & voller Wortwitz',
+    tagline: 'Absurd, verspielt & voller Wortwitz',
   },
   {
     id: 'drama',
     label: 'Hohepriesterin',
     emoji: '🔮',
-    tagline: 'Poetisch-theatralisch mit Augenzwinkern',
+    tagline: 'Pompös-prophetisch mit Augenrollen',
   },
   {
     id: 'roast',
     label: 'Schattenspiegel',
     emoji: '🔥',
-    tagline: 'Frech, spitz & charmant ehrlich',
+    tagline: 'Frech, entlarvend & liebevoll gemein',
   },
 ];
 
 export const SCAN_MESSAGES: string[] = [
-  'Prüfe, was hier buchstäblich auf der Hand liegt…',
-  'Vermesse das Fingerspitzengefühl auf den Millimeter…',
-  'Suche nach Ideen, die du locker aus dem Ärmel schüttelst…',
-  'Frage die Linien, ob alles Hand und Fuß hat…',
-  'Lese zwischen den Falten – die besten Pointen stehen im Kleingedruckten…',
-  'Wiege Charme gegen Eigensinn auf der Goldwaage ab…',
-  'Entziffere, was das Schicksal von langer Hand für dich plant…',
+  'Zähle die Linien. Und gleich nochmal – eine ist weggelaufen…',
+  'Frage den Daumen, ob er drückt…',
+  'Lasse die Lebenslinie kurz ins Röhrchen pusten…',
+  'Entstaube das dritte Auge – es war im Urlaub…',
+  'Bitte die Kopflinie, mal kurz den Kopf auszuschalten…',
+  'Übersetze aus dem Handschriftlichen ins Handgreifliche…',
+  'Prüfe, ob alles Hand und Fuß hat. Der Fuß wird nachgereicht…',
+  'Verhandle mit der Schicksalslinie über ein Exklusiv-Interview…',
+  'Kläre mit dem kleinen Finger, wer hier wem was reicht…',
 ];
 
 function createRng(seed: number) {
@@ -65,27 +67,27 @@ function clampNumber(v: number, min: number, max: number): number {
 
 const ARCHETYPES: Record<HumorMode, Array<{ title: string; badge: string }>> = {
   witzig: [
-    { title: 'Das goldene Händchen für gute Momente', badge: 'Fingerspitzengefühl' },
-    { title: 'Nicht von der Hand zu weisen', badge: 'Stiller Magnetismus' },
-    { title: 'Hand und Fuß – mit leichtem Schwung', badge: 'Meister des Timings' },
-    { title: 'Aus dem Ärmel geschüttelte Eleganz', badge: 'Leichtfüßiger Geist' },
-    { title: 'Die Hand am Puls des Augenblicks', badge: 'Charme-Signatur' },
-    { title: 'Von langer Hand verzaubert', badge: 'Feiner Sinn' },
-    { title: 'Ein Händchen für den zweiten Blick', badge: 'Verborgener Glanz' },
+    { title: 'Der Daumen, nach dem sich alle richten', badge: 'Faustregel-Erfindung' },
+    { title: 'Hat den Dreh raus – weiß nur nicht mehr, wo', badge: 'Schraubenlocker' },
+    { title: 'Ein Händchen für alles, zwei für den Rest', badge: 'Vierhändig begabt' },
+    { title: 'Kleiner Finger, sehr große Pläne', badge: 'Fingerzeig des Kosmos' },
+    { title: 'Wer dir den kleinen Finger reicht, kriegt ein Gedicht', badge: 'Reimgefahr' },
+    { title: 'Eine Hand wäscht die andere – deine nebenbei noch Socken', badge: 'Multitasking-Siegel' },
+    { title: 'Handfest im Kopf, luftig in der Hosentasche', badge: 'Krümel-Kompetenz' },
   ],
   drama: [
-    { title: 'Die Hand, der das Schicksal aus der Hand frisst', badge: 'Hohes Omen' },
-    { title: 'Hüterin der glänzenden Einfälle', badge: 'Mondlicht-Siegel' },
-    { title: 'Die Pranke der großen Gesten', badge: 'Sternen-Signatur' },
-    { title: 'Gefäß des feinen Taktgefühls', badge: 'Orakel-Rang VII' },
-    { title: 'Die Hand, die Knoten im Handumdrehen löst', badge: 'Goldener Faden' },
+    { title: 'Erwähltes Wesen des Siebten Knöchels', badge: 'Knöchel-Orden' },
+    { title: 'Die Prophezeiung, die man im Archiv verlegt hatte', badge: 'Endlich gefunden' },
+    { title: 'Hüter der heiligen Handcreme', badge: 'Geschmeidigkeits-Weihe' },
+    { title: 'Die Hand, vor der sich selbst Handschuhe verneigen', badge: 'Fingerkuppen-Krone' },
+    { title: 'Botschaft aus einer Zukunft mit besserem Wetter', badge: 'Sternen-Eilzustellung' },
   ],
   roast: [
-    { title: 'Viel Charme, noch mehr eigener Kopf', badge: 'Liebevoll entlarvt' },
-    { title: 'Hand aufs Herz – ein bisschen stur bist du schon', badge: 'Spiegel-Befund' },
-    { title: 'Die Hand des gepflegten Gegenwinds', badge: 'Schlagfertig' },
-    { title: 'Widerspricht erst – und hat dann leider recht', badge: 'Spitze Feder' },
-    { title: 'Zu schlau für Langeweile, zu charmant für Ärger', badge: 'Freispruch' },
+    { title: 'Mehr Daumen als Plan', badge: 'Daumen-Diagnose' },
+    { title: 'Hält das Heft in der Hand – leider verkehrt herum', badge: 'Leserichtung: kreativ' },
+    { title: 'Zwei linke Hände, aber beide mit Stil', badge: 'Linkshand ehrenhalber' },
+    { title: 'Fingerspitzengefühl, aber mit Fäustlingen', badge: 'Grobmotorik-Poesie' },
+    { title: 'Würde für dich die Hand ins Feuer legen. Mit Grillzange.', badge: 'Lauwarm-Loyal' },
   ],
 };
 
@@ -95,78 +97,78 @@ const ELEMENT_COPY: Record<
 > = {
   feuer: {
     witzig: {
-      title: 'Feuer-Hand · Warmes Herz, schneller Funke',
-      desc: 'Für Menschen, die dir am Herzen liegen, würdest du die Hand ins Feuer legen – hoffentlich erst nach kurzem Pusten. Du bringst Schwung in jeden Raum und entzündest Begeisterung, noch bevor andere das Streichholz gefunden haben.',
+      title: 'Feuer-Hand · Brennt für alles, auch für Unsinn',
+      desc: 'Du würdest für deine Leute die Hand ins Feuer legen – und vorher noch Marshmallows draufspießen. Deine Begeisterung ist hochansteckend: Ärzte raten zu Abstand, Freunde zu mehr davon. Rauchmelder grüßen dich mit Vornamen.',
     },
     drama: {
-      title: 'ELEMENT FEUER · Funkenflug mit Stil',
-      desc: 'In deinen Linien knistert das Temperament: Du fackelst nicht lange, wenn dich etwas packt – und hinterlässt dabei statt verbrannter Erde meistens ein verdammt gutes Gefühl.',
+      title: 'ELEMENT FEUER · Die Glut der tausend Grillabende',
+      desc: 'Siehe, in dieser Hand lodert eine Flamme, so alt wie das erste Würstchen. Prometheus brachte den Menschen das Feuer – du bringst ihnen die gute Laune dazu. Und vergisst die Grillzange. Jedes Mal. Es steht geschrieben.',
     },
     roast: {
-      title: 'Feuer-Hand · Erst gezündet, dann gezögert',
-      desc: 'Deine Geduld ist eher ein Streichholz als ein Kaminfeuer – kurz, hell und beeindruckend. Zum Glück machst du jede Ungeduld mit einem Lächeln wieder wett, dem kaum jemand böse sein kann.',
+      title: 'Feuer-Hand · Heißblütig mit Wackelkontakt',
+      desc: 'Deine Zündschnur ist so kurz, dass man sie unter dem Mikroskop suchen muss. Dafür kühlst du genauso schnell wieder ab – wie ein Toaster mit Gefühlen, der sich hinterher für die Krümel entschuldigt.',
     },
   },
   wasser: {
     witzig: {
-      title: 'Wasser-Hand · Tiefgang ohne Schwimmflügel',
-      desc: 'Ein feines Liniennetz zeugt von echtem Fingerspitzengefühl. Du spürst Zwischentöne, die andere komplett überhören, und findest oft genau das richtige Wort – genau dann, wenn Stille gerade unbequem wird.',
+      title: 'Wasser-Hand · Tiefgang mit Nichtschwimmerbecken',
+      desc: 'Stille Wasser sind tief – du bist ein ganzes Hallenbad, inklusive Wellenbad um halb vier. Du spürst Stimmungen, bevor sie den Raum betreten, und weinst bei Werbung für Bausparverträge. Das ist kein Makel, das ist ein hoher Wasserstand.',
     },
     drama: {
-      title: 'ELEMENT WASSER · Gezeiten der Intuition',
-      desc: 'Stille Wasser sind tief – und deine Handfläche ist ein halber Ozean. Hinter deiner ruhigen Art verbirgt sich ein feiner Spürsinn, der selbst hinter verschlossenen Türen noch das Wetter erkennt.',
+      title: 'ELEMENT WASSER · Gezeiten der Empfindsamkeit',
+      desc: 'Der Mond zieht an den Meeren – und an dir, meist gegen 23 Uhr, wenn du über ein Gespräch von vor sechs Jahren nachdenkst. Deine Intuition ist ein Tiefseefisch: selten gesehen, aber er leuchtet.',
     },
     roast: {
-      title: 'Wasser-Hand · Liest zwischen Zeilen, die gar nicht da sind',
-      desc: 'Deine Menschenkenntnis ist beängstigend präzise. Einziger Haken: Du merkst dir nicht nur jedes liebe Wort, sondern auch jeden schiefen Blick – trägst es aber mit beneidenswerter Eleganz.',
+      title: 'Wasser-Hand · Nah am Wasser gebaut, mit Bootssteg',
+      desc: 'Du merkst dir jede kleine Kränkung so sorgfältig wie andere Leute Geburtstage. Zum Ausgleich verzeihst du wie ein Ozean: langsam, gründlich und mit gelegentlichem Treibgut am Strand.',
     },
   },
   luft: {
     witzig: {
-      title: 'Luft-Hand · Leichter Geist, scharfe Pointe',
-      desc: 'Deine Gedanken nehmen selten die Autobahn – sie bevorzugen die Panorama-Strecke mit Aussicht. Du hast ein Händchen dafür, schwere Themen leicht zu machen, ohne dass sie ihren Sinn verlieren.',
+      title: 'Luft-Hand · Luftschlösser mit Baugenehmigung',
+      desc: 'Du baust Luftschlösser – aber mit Statik, Fluchtwegen und Wintergarten. Deine Gedanken fliegen so hoch, dass sie Vielfliegermeilen sammeln, und landen trotzdem pünktlich. Meistens. Manchmal auf dem Nachbarflughafen.',
     },
     drama: {
-      title: 'ELEMENT LUFT · Wind im Segel des Geistes',
-      desc: 'Die Linien verraten einen wachen, beweglichen Kopf. Während andere noch im Nebel stehen, hast du längst das Fenster geöffnet, durchgelüftet und drei bessere Ideen auf den Tisch gelegt.',
+      title: 'ELEMENT LUFT · Der Atem der Gedankenvögel',
+      desc: 'Aus dieser Hand steigen Ideen auf wie Spatzen aus einer Hecke: zahlreich, laut und in alle Himmelsrichtungen. Fange die eine, die golden glänzt. Die anderen tun nur so – es sind lackierte Tauben.',
     },
     roast: {
-      title: 'Luft-Hand · Immer eine Pointe voraus',
-      desc: 'Du bist geistreich, wendig und schwer festzunageln – besonders, wenn man dich auf einen einzigen Plan festlegen will. Aber mal ehrlich: Mit dir wird zumindest nie die Luft raus sein.',
+      title: 'Luft-Hand · Viel Wind um viele Sachen',
+      desc: 'Du hast so viele Ideen, dass du eine Abstellkammer für halbfertige Pläne bräuchtest – und eine zweite für die Pläne zur Abstellkammer. Heiße Luft produzierst du nie. Höchstens lauwarme, aber mit Anspruch.',
     },
   },
   erde: {
     witzig: {
-      title: 'Erde-Hand · Hat Hand und Fuß',
-      desc: 'Klare Linien, verlässlicher Charakter: Auf dich kann man bauen – im Zweifel sogar ohne Baugenehmigung. Du brauchst keine große Show, weil deine Ruhe allein schon Eindruck macht.',
+      title: 'Erde-Hand · Hat Hand, Fuß und Gartenzwerg',
+      desc: 'Du bist so geerdet, dass Kompassnadeln sich an dir orientieren. Wenn um dich herum alles Kopf steht, stehst du – auf beiden Füßen, mit belegtem Brot. Eichen halten dich für eine Kollegin oder einen Kollegen und nicken dir zu.',
     },
     drama: {
-      title: 'ELEMENT ERDE · Fels mit weichem Kern',
-      desc: 'Während ringsum die Welt hektisch mit den Armen rudert, bleibst du gelassen stehen wie ein gut gesetzter Grenzstein – standhaft, warmherzig und erstaunlich schwer aus der Ruhe zu bringen.',
+      title: 'ELEMENT ERDE · Fels in der Brandung des Alltags',
+      desc: 'Einst fragten die Berge dich, wie man so ruhig bleibt. Du hast nur genickt. Seitdem schreiben die Berge ein Buch darüber. Es dauert. Sehr lange. Es sind eben Berge.',
     },
     roast: {
-      title: 'Erde-Hand · Standhaft bis an die Grenze der Sturheit',
-      desc: 'Wenn du dir etwas in den Kopf gesetzt hast, bewegt dich nicht einmal ein freundlicher Orkan. Gut, dass dein Bauchgefühl meistens klüger ist als die Ratschläge von außen.',
+      title: 'Erde-Hand · Bodenständig bis zur Bodenhaftung',
+      desc: 'Du bist so schwer aus der Ruhe zu bringen, dass Erdbeben bei dir vorher einen Termin anfragen. Veränderung findest du großartig – solange sie in zwanzig Jahren stattfindet und schriftlich angekündigt wird.',
     },
   },
 };
 
 const OPENING_QUIPS: Record<HumorMode, string[]> = {
   witzig: [
-    'Eines liegt hier buchstäblich auf der Hand: Du verbindest Klugheit mit einer angenehm unverkrampften Art – eine Kombination, die seltener ist als ein pünktlicher Anschlusszug.',
-    'Aurelia Noctis hat genau hingesehen. Deine Linien zeigen eine seltene Balance: genug Vernunft für den Alltag, genug Leichtsinn für die wirklich guten Geschichten.',
-    'Diese Hand spricht Klartext, aber im besten Ton: Du gewinnst Menschen nicht durch Lautstärke, sondern durch Timing, Wärme und den gelegentlichen trockenen Kommentar.',
-    'Zwischen deinen Falten steckt erstaunlich viel Musik. Wer dich unterschätzt, merkt meistens erst im Handumdrehen, wer hier eigentlich den Takt vorgibt.',
+    'Aurelia Noctis hat lange auf diese Hand geschaut. Dann hat sie die Brille geputzt und nochmal geschaut. Fazit: Hier hat jemand das Leben fest im Griff – nur nicht immer an der Stelle, die dafür vorgesehen ist.',
+    'Die gute Nachricht: Deine Hand ist voller Linien. Die bessere: Keine davon ist ein Kassenbon. Das spricht für einen Charakter, der sich nicht festhalten lässt – außer beim Händchenhalten.',
+    'Was hier auf der Hand liegt, ist erstaunlich viel: Talent, Eigensinn und ein Krümel. Den Krümel deuten wir selbstverständlich als Zeichen.',
+    'Deine Handfläche liest sich wie ein Krimi, in dem der Gärtner unschuldig ist und die Topfpflanze alles geplant hat. Verschlungen, spannend, leicht feucht.',
   ],
   drama: [
-    'Tritt ins Mondlicht! Die Linien deiner Hand glänzen wie verschlüsselte Poesie – ein Werk aus Eigensinn, Herzenswärme und einem Hauch köstlicher Unvernunft.',
-    'Die Sterne nicken anerkennend. Selten zeigt eine Handfläche so deutlich, dass jemand das Leben nicht nur abarbeitet, sondern ihm gelegentlich auch charmant widerspricht.',
-    'Vernimm das Urteil der Linien: Dir wurde kein gewöhnlicher Pfad gezeichnet, sondern einer mit Aussicht, Umwegen und mindestens einer sehr guten Pointe.',
+    'HALT! Die Kristallkugel ist beschlagen – denn deine Hand strahlt eine Wärme aus, wie sie nur Auserwählte und frisch gebügelte Bettwäsche besitzen.',
+    'Seit dreitausend Jahren lese ich Hände. Pharaonen, Bäcker, einen sehr verwirrten Postboten. Doch diese Hand … diese Hand hat etwas, das ich nur flüstern kann: Charakter. Und eine Schwiele.',
+    'Die Sterne haben getagt, die Planeten abgestimmt, Saturn hat sich enthalten. Das Ergebnis ist eindeutig: Du bist zu Großem bestimmt. Oder zu Mittelgroßem mit Meerblick.',
   ],
   roast: [
-    'Hand aufs Herz: Du gibst dich nach außen herrlich gelassen, aber deine Linien verraten sofort, wie hellwach es hinter der Fassade zugeht.',
-    'Der Schattenspiegel zeigt eine gefährliche Mischung: zu viel Schlagfertigkeit für langweilige Runden und genau genug Charme, um fast immer damit durchzukommen.',
-    'Deine Hand ist erfrischend ehrlich – sie zeigt großes Talent, feinen Humor und eine leicht ausgeprägte Allergie gegen unnötige Umstände.',
+    'Hand aufs Herz – nein, die andere Hand, diese hier brauche ich noch. Also: Deine Linien sehen aus, als hätte das Schicksal beim Zeichnen telefoniert. Trotzdem ist was Schönes draus geworden.',
+    'Der Schattenspiegel hat deine Hand gesehen und kurz gelacht. Dann hat er sich entschuldigt, denn ehrlich gesagt: Die Hand ist ziemlich gut. Er hatte nur nicht damit gerechnet.',
+    'Deine Hand ist wie du: Auf den ersten Blick unauffällig, auf den zweiten verdächtig, auf den dritten eigentlich großartig. Der vierte Blick kostet extra.',
   ],
 };
 
@@ -181,50 +183,50 @@ function buildLineReading(
 
   if (line.id === 'heart') {
     const subtitles: Record<HumorMode, string> = {
-      witzig: 'Hand aufs Herz – Liebe, Wärme & Taktgefühl',
-      drama: 'Bogen der leisen Leidenschaft',
-      roast: 'Gefühlshaushalt unter der Lupe',
+      witzig: 'Herzklopfen, Herzschmerz & Herzhaftes',
+      drama: 'Der Purpurbogen der Leidenschaft',
+      roast: 'Gefühle, ungefiltert & mit Pfand',
     };
     const texts: Record<HumorMode, Array<{ headline: string; summary: string }>> = {
       witzig: [
         {
-          headline: highCurve ? 'Großes Herz mit feinem Bogen' : 'Warmherzig, aber nicht leichtgläubig',
+          headline: highCurve ? 'Ein Herz so groß wie eine Hüpfburg' : 'Herzlich, aber mit Türsteher',
           summary:
-            'Hand aufs Herz: Du brauchst keinen Kitsch, um tief zu empfinden. Ein echter Satz zur richtigen Zeit zählt bei dir mehr als hundert rote Rosen – und wer deinen Humor teilt, hat ohnehin schon die halbe Miete.',
+            'Deine Herzlinie schwingt wie eine Hängematte zwischen zwei Palmen – entspannt, einladend und schwer wieder zu verlassen. Wer bei dir einzieht, zahlt keine Miete, muss aber deine Witze ertragen. Fairer Deal.',
         },
         {
-          headline: highDepth ? 'Treue ohne Kleingedrucktes' : 'Leicht im Ton, tief im Kern',
+          headline: highDepth ? 'Liebe mit Tiefgang und Rettungsring' : 'Romantik im Energiesparmodus',
           summary:
-            'Deine Herzlinie verrät eine seltene Kunst: Du kannst Menschen sehr nah an dich heranlassen, ohne dich selbst dabei zu verlieren. Wer dein Vertrauen gewinnt, sitzt in der ersten Reihe.',
+            'Du liebst nicht oberflächlich, sondern mit Unterkellerung. Andere verschicken Herzchen – du verschickst ein Herz mit Gebrauchsanweisung, Garantieschein und dem Zettel „Pfleglich behandeln, beißt nur aus Zuneigung“.',
         },
         {
-          headline: highLength ? 'Ein Händchen für echte Verbindungen' : 'Qualität statt Lautstärke',
+          headline: highLength ? 'Herzlinie in Überlänge – quasi der Director’s Cut' : 'Kurz, aber herzhaft',
           summary:
-            'Oberflächliches Geplänkel lässt dich kalt, aber ein gutes Gespräch bis tief in die Nacht weckt sofort deinen Glanz. Dein Herz schlägt nicht für den Applaus, sondern für den echten Funken.',
+            'Du verliebst dich in Lachen, in kluge Sätze und gelegentlich in sehr gutes Brot. Das Orakel urteilt nicht. Das Orakel hat selbst einmal ein Baguette zu lange angesehen.',
         },
       ],
       drama: [
         {
-          headline: 'DER SCHWUNG DER STILLEN ROMANTIK',
+          headline: 'DAS HERZ, DAS ZWEIMAL KLOPFT',
           summary:
-            'Wie ein silberner Halbmond zieht deine Herzlinie über das Feld: Du liebst nicht mit halber Kraft, sondern ganz oder gar nicht – und merkst sofort, ob ein Lächeln echt ist oder nur geliehen.',
+            'Einmal für die Liebe – und einmal, um zu fragen, ob jemand zu Hause ist. Wie ein purpurner Halbmond spannt sich deine Herzlinie. Dichter würden Sonette darüber schreiben, hätten sie nicht gerade selbst Liebeskummer.',
         },
         {
-          headline: 'EIN HERZ MIT FEINEM GEHÖR',
+          headline: 'SIEHE, DIE HÄNGEBRÜCKE AMORS',
           summary:
-            'Du hörst nicht nur, was gesagt wird, sondern auch das leise Zögern dazwischen. Genau diese Aufmerksamkeit macht dich für andere schwer vergesslich.',
+            'Die Alten nannten diese Linie „Amors Hängebrücke“. Die Jungen nennen sie „kompliziert“. Du nennst sie gar nicht – du fühlst sie. Bevorzugt laut, mit Musik und einer sehr großen Decke.',
         },
       ],
       roast: [
         {
-          headline: highCurve ? 'Kühler Kopf, weiches Zentrum' : 'Romantiker unter strenger Tarnung',
+          headline: highCurve ? 'Harte Schale, Schokoladenkern mit Füllung' : 'Gefühle? Nur nach Terminvereinbarung',
           summary:
-            'Du tust gern ein wenig abgeklärt, aber deine Herzlinie petzt charmant: Hinter der lässigen Fassade steckt ein hoffnungslos loyaler Mensch, der für seine Liebsten heimlich Berge versetzt.',
+            'Du tust so cool, dass Pinguine dich um Rat fragen. Aber deine Herzlinie petzt: Du hast bei der Tierdoku geweint. Bei der Stelle mit dem Otter. Wir haben es alle gesehen.',
         },
         {
-          headline: 'Wählerisch – und das völlig zu Recht',
+          headline: 'Verliebt sich schnell, gibt es langsam zu',
           summary:
-            'Dein Herz hat keinen Tag der offenen Tür, sondern eine sehr vernünftige Gästeliste. Wer es drauf schafft, darf sich geschmeichelt fühlen – und sollte pünktlich erscheinen.',
+            'Dein Herz ist ein Hotel mit strenger Rezeption: Wer einchecken will, wird dreimal von oben bis unten gemustert – und bekommt dann die Suite, Frühstück ans Bett und lebenslanges Wohnrecht.',
         },
       ],
     };
@@ -236,7 +238,7 @@ function buildLineReading(
       color: line.color,
       headline: chosen.headline,
       summary: chosen.summary,
-      metricLabel: 'Herzenswärme & Feingefühl',
+      metricLabel: 'Kuscheltemperatur',
       score: clampNumber(Math.round((line.depthScore + line.curvatureScore) / 2), 34, 98),
       points: line.points,
     };
@@ -244,50 +246,50 @@ function buildLineReading(
 
   if (line.id === 'head') {
     const subtitles: Record<HumorMode, string> = {
-      witzig: 'Geistesblitze, Sprachwitz & kluge Umwege',
-      drama: 'Der leuchtende Faden des Verstandes',
-      roast: 'Scharfsinn & kleine Kopfnüsse',
+      witzig: 'Geistesblitze & Gedankensprünge mit Anlauf',
+      drama: 'Der Silberfaden des Verstandes',
+      roast: 'Grübelzentrale mit Notausgang',
     };
     const texts: Record<HumorMode, Array<{ headline: string; summary: string }>> = {
       witzig: [
         {
-          headline: highCurve ? 'Fantasie mit Bodenhaftung' : 'Klarer Kopf, trockene Pointe',
+          headline: highCurve ? 'Denkt um die Ecke – und um die nächste gleich mit' : 'Geradeaus gedacht, quer gelacht',
           summary:
-            'Deine Kopflinie hat Hand und Fuß – und trotzdem genau den kleinen Schwung, aus dem die besten Einfälle entstehen. Du erkennst den Haken an einer Sache meist noch, bevor der Verkäufer ausgesprochen hat.',
+            'Deine Kopflinie schlägt einen Bogen wie ein Gedanke, der beim Bäcker beginnt und bei der Frage endet, ob Enten Knie haben. (Haben sie. Gern geschehen.)',
         },
         {
-          headline: highLength ? 'Denkt zwei Ecken weiter' : 'Schnell im Schalten, elegant im Kontern',
+          headline: highLength ? 'Ein Kopf mit Anbau und Dachterrasse' : 'Kompakt, aber mit Turbo',
           summary:
-            'Dein Verstand arbeitet geräuschlos, aber präzise. Du musst nicht das letzte Wort haben – es reicht völlig, wenn dein Satz das Gespräch elegant auf den Punkt bringt.',
+            'Du hast mehr Ideen im Kopf als eine Schublade Socken – und genau wie bei Socken findest du nie die passende zweite. Macht nichts: Deine Einzelstücke sind ohnehin die besten.',
         },
         {
-          headline: 'Aus dem Ärmel geschüttelte Lösungen',
+          headline: 'Kopf hoch – aber nicht zu hoch, da hängt eine Lampe',
           summary:
-            'Wo andere komplizierte Pläne schmieden, siehst du oft die eine charmante Abkürzung. Nicht aus Bequemlichkeit – sondern weil Eleganz immer die kürzere Linie ist.',
+            'Dein Verstand funktioniert wie ein Taschenmesser: Schraubenzieher, Korkenzieher, Pinzette – und diese eine Klinge, von der niemand weiß, wofür sie ist. Vermutlich für Pointen.',
         },
       ],
       drama: [
         {
-          headline: 'DIE KLINGE DES FEINEN WORTES',
+          headline: 'DER GEIST, DER DURCH WÄNDE DENKT',
           summary:
-            'Ein wacher Geist ruht in dieser Linie: Du durchschaust hohle Phrasen im Handumdrehen und rettest festgefahrene Runden mit einem einzigen, treffsicheren Gedanken.',
+            'Höre, sterbliches Wesen! Diese Linie trägt die Gabe der Erkenntnis. Du wirst Rätsel lösen, an denen Philosophen zerbrachen – zum Beispiel, wohin die ganzen Tupperdeckel verschwinden.',
         },
         {
-          headline: 'DER KOMPASS IM GEDANKENNEBEL',
+          headline: 'DIE KRONE DER GEDANKENGEWITTER',
           summary:
-            'Selbst wenn um dich herum alle den Faden verlieren, hast du ihn längst ordentlich aufgewickelt – und fragst höflich, ob man jetzt zum Wesentlichen kommen dürfe.',
+            'Unwetter ziehen durch deinen Kopf – keine Sorge, nur geistige. Blitz, Donner, Einfall. Wer neben dir steht, sollte einen Regenschirm für herabfallende Ideen bei sich tragen.',
         },
       ],
       roast: [
         {
-          headline: 'Scharfzüngig mit Samthandschuh',
+          headline: 'Denkt so viel, dass der Kopf Überstunden einreicht',
           summary:
-            'Deine Kopflinie verrät: Du kannst jemanden so höflich korrigieren, dass sich die Person erst zehn Minuten später wundert, warum sie sich gerade bedankt hat.',
+            'Du schläfst nachts erst ein, nachdem du noch einmal gründlich durchgegangen bist, was du vor Jahren auf einer Feier falsch gesagt hast. Deine Kopflinie empfiehlt: Ablage P. Für „Passiert“.',
         },
         {
-          headline: 'Grübelt klug – manchmal auch zu klug',
+          headline: 'Klug genug zum Zweifeln, zu klug zum Aufhören',
           summary:
-            'Du findest für jedes Problem drei brillante Lösungen und prüfst dann sicherheitshalber noch eine vierte. Manchmal darf der erste gute Einfall einfach gewinnen.',
+            'Du wägst Entscheidungen so lange ab, dass die Waage inzwischen eine Kur beantragt hat. Tipp der Linie: Wirf eine Münze. Ärgert dich das Ergebnis, nimm das andere – dann weißt du, was du eigentlich wolltest.',
         },
       ],
     };
@@ -299,7 +301,7 @@ function buildLineReading(
       color: line.color,
       headline: chosen.headline,
       summary: chosen.summary,
-      metricLabel: 'Geistesgegenwart & Witz',
+      metricLabel: 'Geistesblitz-Frequenz',
       score: clampNumber(Math.round((line.lengthScore + line.depthScore) / 2), 36, 99),
       points: line.points,
     };
@@ -307,50 +309,50 @@ function buildLineReading(
 
   if (line.id === 'life') {
     const subtitles: Record<HumorMode, string> = {
-      witzig: 'Schwung, Ausdauer & Lust am Leben',
-      drama: 'Der große Bogen der Lebenskraft',
-      roast: 'Energiehaushalt & Genussfaktor',
+      witzig: 'Lebenslust, Ausdauer & Nickerchen-Kompetenz',
+      drama: 'Der heilige Bogen des Daseins',
+      roast: 'Akkustand & Sofa-Gravitation',
     };
     const texts: Record<HumorMode, Array<{ headline: string; summary: string }>> = {
       witzig: [
         {
-          headline: highDepth ? 'Lässt sich das Steuer nicht aus der Hand nehmen' : 'Entspannte Ausdauer',
+          headline: highDepth ? 'Lebt in vollen Zügen – mit Sitzplatzreservierung' : 'Lebenskunst im Schongang',
           summary:
-            'Ein kraftvoller Bogen um den Daumenballen: Du magst es, wenn das Leben Spielraum lässt. Selbst wenn du alle Hände voll zu tun hast, behältst du ein Gespür dafür, was wirklich zählt – und wann es Zeit für eine Pause ist.',
+            'Deine Lebenslinie schlingt sich so selbstbewusst um den Daumenballen, als hätte sie dort einen Zweitwohnsitz. Du nimmst das Leben, wie es kommt – und schickst es zurück, wenn die Soße fehlt.',
         },
         {
-          headline: highCurve ? 'Weite Kurve, offener Horizont' : 'Ruhiger Atem, langer Weg',
+          headline: highCurve ? 'Ein Lebensbogen wie eine Achterbahn – mit Fotopunkt' : 'Gerader Weg, beste Aussicht',
           summary:
-            'Deine Lebenslinie verspricht Neugier bis ins hohe Alter. Du sammelst lieber gute Erinnerungen als unnötigen Ballast – und verstehst die Kunst, aus einem normalen Tag ein kleines Fest zu machen.',
+            'Langeweile ist bei dir nicht vorgesehen: Ein Einkauf wird zur Expedition, ein Spaziergang zur Saga in drei Bänden. Biografen werden sich um dich streiten – und sich dann versöhnen, weil du es so willst.',
         },
         {
-          headline: 'Stehauf-Qualität mit Stil',
+          headline: 'Hundert Jahre, mindestens die Hälfte mit Snacks',
           summary:
-            'Kleine Gegenwinde werfen dich nicht aus der Bahn; du stellst einfach den Kragen hoch, ziehst eine Augenbraue nach oben und gehst weiter. Genau so schreibt man gute Kapitel.',
+            'Die Linie ist lang, tief und hat ungefähr in der Mitte eine kleine Kerbe. Die Fachliteratur deutet sie als „großes Abenteuer“. Wir tippen auf „Mittagsschlaf von historischem Ausmaß“. Beides ist schön.',
         },
       ],
       drama: [
         {
-          headline: 'DER UNBEUGSAME LEBENSBOGEN',
+          headline: 'DIE LINIE, VOR DER SICH CHRONOS VERBEUGT',
           summary:
-            'Tief und lebendig gräbt sich dein Weg in die Handfläche. Das Schicksal hat dir keinen Sprint, sondern eine wunderbare Reise mit reichlich Rückenwind zugedacht.',
+            'Der Gott der Zeit warf einen Blick auf deine Hand und drehte seine Sanduhr um – aus Respekt. Oder weil sie leer war. So oder so: Dir steht eine lange Reise bevor, und du bekommst den Fensterplatz.',
         },
         {
-          headline: 'KRAFT AUS DER GELASSENHEIT',
+          headline: 'DIE KRAFT DER SIEBEN FRÜHSTÜCKE',
           summary:
-            'Deine wahre Stärke liegt nicht im Hetzen, sondern im richtigen Rhythmus. Wer neben dir geht, merkt schnell, wie ansteckend gute Ruhe sein kann.',
+            'Aus dieser Linie spricht eine Lebensenergie, wie sie nur aus wahrhaft guten Mahlzeiten entsteht. Uralte Schriften nennen sie die „Brunch-Aura“. Wer dich am Sonntagmorgen stört, stört den Kosmos.',
         },
       ],
       roast: [
         {
-          headline: 'Abenteuerlustig – solange der Rückweg gemütlich ist',
+          headline: 'Abenteuerlust mit eingebautem Heimweh',
           summary:
-            'Deine Lebenslinie liebt große Pläne und weite Horizonte, schätzt aber am Ende des Tages ein gutes Essen und ein bequemes Kissen mindestens genauso sehr. Eine äußerst vernünftige Haltung.',
+            'Du willst die Welt sehen – am liebsten in Dokumentationen, mit Decke und Tee. Deine Lebenslinie respektiert das: Auch ein Sofa ist ein Kontinent, wenn man es nur lange genug bereist.',
         },
         {
-          headline: 'Spart Energie für die wirklich guten Gelegenheiten',
+          headline: 'Energiesparlampe mit Flutlicht-Momenten',
           summary:
-            'Manche nennen es Gemütlichkeit, deine Lebenslinie nennt es kluge Ressourcenverteilung. Wenn es darauf ankommt, bist du hellwach – und vorher eben angenehm sparsam.',
+            'Achtzig Prozent der Zeit läufst du im Stromsparmodus, zwanzig Prozent bist du ein Feuerwerk. Das Orakel nennt das Effizienz. Deine Freunde nennen es „Wann kommst du endlich?“.',
         },
       ],
     };
@@ -362,7 +364,7 @@ function buildLineReading(
       color: line.color,
       headline: chosen.headline,
       summary: chosen.summary,
-      metricLabel: 'Lebensschwung & Ausdauer',
+      metricLabel: 'Lebenslust in Hüpfburgen',
       score: clampNumber(Math.round(line.lengthScore * 0.55 + line.depthScore * 0.45), 38, 98),
       points: line.points,
     };
@@ -370,50 +372,50 @@ function buildLineReading(
 
   if (line.id === 'fate') {
     const subtitles: Record<HumorMode, string> = {
-      witzig: 'Glückliche Fügungen & gekonnte Improvisation',
-      drama: 'Die goldene Linie der Bestimmung',
-      roast: 'Plan, Zufall & gutes Timing',
+      witzig: 'Schicksal, Zufall & kosmische Paketzustellung',
+      drama: 'Der goldene Faden der Vorsehung',
+      roast: 'Lebensplan (Entwurf, Version 47)',
     };
     const texts: Record<HumorMode, Array<{ headline: string; summary: string }>> = {
       witzig: [
         {
-          headline: highDepth ? 'Von langer Hand begünstigt' : 'Ein Händchen für glückliche Zufälle',
+          headline: highDepth ? 'Das Schicksal hat deine Nummer gespeichert' : 'Das Schicksal hat dich auf „Vielleicht“ gesetzt',
           summary:
-            'Deine Schicksalslinie hält sich nicht sklavisch an gerade Regeln – genau wie die schönsten Wendungen im Leben. Was erst nach einem Umweg aussieht, entpuppt sich bei dir erstaunlich oft als Abkürzung.',
+            'Deine Schicksalslinie verläuft wie eine Paketsendung: Sie kommt an, aber über Umwege, die niemand nachvollziehen kann – und am Ende liegt das Glück beim Nachbarn. Klingeln lohnt sich.',
         },
         {
-          headline: highLength ? 'Auf eigenem Kurs' : 'Der Zauber des richtigen Augenblicks',
+          headline: highLength ? 'In Großbuchstaben vorherbestimmt' : 'Schicksal in Schönschrift, nur etwas klein',
           summary:
-            'Du musst nicht alles erzwingen: Deine Linie zeigt, dass dir gute Gelegenheiten auffällig oft im richtigen Moment in die Hände fallen – vorausgesetzt, du hast sie nicht gerade in den Taschen vergraben.',
+            'Das Universum hat einen Plan für dich. Leider hat es ihn auf eine Serviette gekritzelt, und die liegt irgendwo zwischen Neptun und deiner Jackentasche. Such zuerst in der Jackentasche. Neptun ist sehr weit.',
         },
         {
-          headline: 'Nicht von der Hand zu weisender Rückenwind',
+          headline: 'Glück ist, wenn der Zufall Überstunden macht',
           summary:
-            'Ein feiner Anstieg in der Handmitte deutet an: Ein Projekt oder Wunsch, den du schon länger im Hinterkopf bewegst, wartet eigentlich nur noch auf deinen ersten kleinen Schritt.',
+            'In der Mitte deiner Hand gabelt sich der Weg: Der eine führt zu Ruhm und Reichtum, der andere zu einem wirklich sehr guten Käse. Das Orakel weiß nicht, welcher besser ist. Das Orakel mag Käse.',
         },
       ],
       drama: [
         {
-          headline: 'DER PFAD DER SCHÖNEN ÜBERRASCHUNGEN',
+          headline: 'DIE GÖTTER WÜRFELN – UND DEINE SIND GEZINKT',
           summary:
-            'Golden zieht dein Los durch die Mitte der Hand! Das Universum plant für dich selten nach Lehrbuch, aber fast immer mit gutem Geschmack.',
+            'Golden glüht die Linie der Bestimmung! Die Schicksalsweberinnen haben deinen Lebensfaden gesponnen, kurz innegehalten und dann noch Glitzer draufgeklebt. Das kommt selten vor. Normalerweise nur bei Einhörnern.',
         },
         {
-          headline: 'VOM ZUFALL GEKÜSST',
+          headline: 'DAS ORAKEL HAT GESPROCHEN – UND SICH VERSPROCHEN',
           summary:
-            'Wo andere vor verschlossenen Türen stehen, findest du beiläufig die Klinke, die längst offen war. Nenne es Glück – das Orakel nennt es Stil.',
+            'Groß wird dein Ruhm sein, weit dein Ruf, tief dein … Moment, die Linie macht hier eine Kurve. Sagen wir: groß, weit und tief beeindruckend. Das passt immer.',
         },
       ],
       roast: [
         {
-          headline: 'Improvisiert so gut, dass es wie ein Masterplan wirkt',
+          headline: 'Improvisiert so gut, dass es wie Absicht aussieht',
           summary:
-            'Deine Schicksalslinie beweist: Du brauchst gar keinen Fünfjahresplan, solange du im entscheidenden Moment souverän nickst und das Beste draus machst. Klappt verdächtig oft.',
+            'Deine Schicksalslinie ist kein Plan, sie ist eine Jazz-Session. Du triffst nicht jeden Ton, aber spielst so überzeugt, dass am Ende alle klatschen – auch die, die nicht wissen, warum.',
         },
         {
-          headline: 'Erfolg hat dich im Blick – du darfst nur nicht blinzeln',
+          headline: 'Der Zufall ist dein Assistent – und er hat gekündigt',
           summary:
-            'Das Schicksal reicht dir gern mal den kleinen Finger. Dein Talent besteht darin, freundlich zu lächeln und gleich das ganze Wochenende daraus zu machen.',
+            'Bisher bist du erstaunlich gut damit durchgekommen, alles auf den letzten Drücker zu erledigen. Der Zufall lässt ausrichten: Er braucht ab sofort mehr Vorlauf. Mindestens zwanzig Minuten.',
         },
       ],
     };
@@ -425,58 +427,58 @@ function buildLineReading(
       color: line.color,
       headline: chosen.headline,
       summary: chosen.summary,
-      metricLabel: 'Rückenwind & Timing',
+      metricLabel: 'Kosmischer Rückenwind',
       score: clampNumber(Math.round(line.depthScore * 0.5 + line.lengthScore * 0.5), 35, 97),
       points: line.points,
     };
   }
 
-  // 5th line: Mondberg-Falte (charming secret quirk with wordplay)
+  // 5th line: Mondberg-Falte (the oracle's secret absurd bonus)
   const bonusSubtitles: Record<HumorMode, string> = {
     witzig: 'Die geheime Zugabe am Mondberg',
-    drama: 'Das leise Siegel des Mondberges',
-    roast: 'Charmante Nebenbemerkung der Linien',
+    drama: 'Das verborgene Siegel des Mondberges',
+    roast: 'Eine Fußnote, die keiner bestellt hat',
   };
   const bonusTexts: Record<HumorMode, Array<{ headline: string; summary: string }>> = {
     witzig: [
       {
-        headline: 'Die Falte der guten Nachsätze',
+        headline: 'Die Falte der verlegten Gedanken',
         summary:
-          'Diese feine Randlinie verrät eine liebenswerte Gabe: Deine besten Bemerkungen kommen oft ganz beiläufig im Vorbeigehen – und sorgen genau dann für das ehrlichste Lachen im Raum.',
+          'Hier wohnen deine besten Ideen, wenn sie gerade nicht zu Hause sind. Sie kommen meistens zurück – kurz vor dem Einschlafen, ohne Schlüssel, und wollen ausgerechnet dann reden.',
       },
       {
-        headline: 'Das Zeichen des versteckten Asses im Ärmel',
+        headline: 'Die Kerbe des heimlichen Talents',
         summary:
-          'Du zeigst selten alle Karten auf einmal. Nicht aus Geheimniskrämerei, sondern weil eine gut gesetzte Überraschung einfach mehr Stil hat als lautes Ankündigen.',
+          'Du hast ein verborgenes Talent, und diese Falte verrät es: Opernsingen, Origami oder das Erkennen von Hunden allein am Bellen. Die Linie ist an der Stelle leider etwas verschwommen. Probier alle drei.',
       },
       {
-        headline: 'Spur der spontanen Begeisterung',
+        headline: 'Das Mal der unaufhaltsamen Wortspiele',
         summary:
-          'Ein kleiner Schwung am Mondberg beweist: Du kannst dich noch über Kleinigkeiten freuen – ein gutes Wortspiel, ein schönes Licht, eine unerwartete Einladung. Bewahre dir das unbedingt.',
+          'Wer diese Falte trägt, kann nicht anders: Wortwitze fallen dir ein wie Äpfel vom Baum – ungefragt und direkt auf die Köpfe der anderen. Newton hätte sich gefreut. Dein Umfeld seufzt liebevoll.',
       },
     ],
     drama: [
       {
-        headline: 'DAS MONDSIEGEL DER FEINEN IRONIE',
+        headline: 'DAS SIEGEL DER MONDKATZE',
         summary:
-          'Nur wenige Hände tragen diese subtile Kerbe! Sie schenkt dir die Gabe, selbst in verfahrenen Lagen den einen Satz zu finden, der die Spannung im Handumdrehen in ein Lächeln verwandelt.',
+          'Nur jede tausendste Hand trägt diese Falte. Sie bedeutet: In einem früheren Leben warst du eine Katze, die auf einem Mondstrahl schlief. Daher deine Liebe zu sonnigen Fensterbänken – und dein heiliges Recht, Dinge vom Tisch zu schubsen.',
       },
       {
-        headline: 'ZEICHEN DES CHARMANTEN UMWEGS',
+        headline: 'DIE RUNE DES UNERKLÄRLICHEN',
         summary:
-          'Die Sterne zwinkern dir zu: Die schönste Entdeckung dieser Woche liegt nicht direkt auf dem Hauptweg, sondern einen halben Schritt daneben.',
+          'Diese Falte widerspricht allen Lehrbüchern der Handlesekunst. Drei Gelehrte stritten über sie: Zwei wanderten aus, einer züchtet seitdem Alpakas. Sie bedeutet Großes. Vermutlich.',
       },
     ],
     roast: [
       {
-        headline: 'Die Falte des „Das schüttle ich kurz aus dem Ärmel“',
+        headline: 'Die Falte des „Ich mach das gleich“',
         summary:
-          'Du erledigst Dinge gern auf den letzten Drücker – und das Ärgerlichste für dein Umfeld ist, dass es am Ende trotzdem mühelos und verdammt gut aussieht.',
+          'Diese Linie entsteht, wenn man zu oft „gleich“ sagt. Wissenschaftlich betrachtet ist dein „gleich“ eine eigene Zeiteinheit irgendwo zwischen fünf Minuten und dem nächsten Schaltjahr.',
       },
       {
-        headline: 'Kleine Schwäche für das letzte, charmante Wort',
+        headline: 'Die Kerbe der Kühlschrank-Philosophie',
         summary:
-          'Du diskutierst nicht, um recht zu haben – du diskutierst, weil dir gerade noch eine Formulierung eingefallen ist, die einfach zu gut war, um sie ungesagt zu lassen.',
+          'Du öffnest den Kühlschrank, starrst hinein und erwartest Antworten auf die großen Fragen. Diese Falte sagt: Die Antworten sind nicht im Kühlschrank. Aber der Pudding. Und der ist auch eine Antwort.',
       },
     ],
   };
@@ -489,7 +491,7 @@ function buildLineReading(
     color: line.color,
     headline: chosenBonus.headline,
     summary: chosenBonus.summary,
-    metricLabel: 'Feinsinn am Mondberg',
+    metricLabel: 'Mondberg-Magie',
     score: clampNumber(line.depthScore + 10, 40, 99),
     points: line.points,
   };
@@ -504,104 +506,112 @@ interface StatTemplate {
 
 const STAT_POOL: StatTemplate[] = [
   {
-    label: 'Fingerspitzengefühl im richtigen Moment',
-    emoji: '✨',
-    highComment: 'Trifft den richtigen Ton, noch bevor andere das Instrument gestimmt haben.',
-    lowComment: 'Direkt, ehrlich und erfrischend frei von künstlichen Schnörkeln.',
+    label: 'Überzeugungskraft gegenüber Gurken',
+    emoji: '🥒',
+    highComment: 'Gurken nennen dich „Chef“. Essiggurken salutieren.',
+    lowComment: 'Gurken bleiben skeptisch. Aber Gurken sind auch schwierig.',
   },
   {
-    label: 'Kunst, Dinge aus dem Ärmel zu schütteln',
-    emoji: '🎩',
-    highComment: 'Lässt selbst komplizierte Rettungstaten verblüffend mühelos aussehen.',
-    lowComment: 'Setzt lieber auf solide Vorbereitung – und schläft dafür ruhiger.',
+    label: 'Drücken an Türen mit „Ziehen“-Schild',
+    emoji: '🚪',
+    highComment: 'Du drückst mit solcher Überzeugung, dass die Tür sich umentscheidet.',
+    lowComment: 'Du ziehst tatsächlich. Die Tür ist sprachlos.',
   },
   {
-    label: 'Treffsicherheit bei trockenen Pointen',
-    emoji: '🪶',
-    highComment: 'Ein halber Satz reicht, und der halbe Tisch muss plötzlich schmunzeln.',
-    lowComment: 'Lacht lieber herzlich mit als ständig den Alleinunterhalter zu spielen.',
+    label: 'Autorität bei Tauben',
+    emoji: '🕊️',
+    highComment: 'Tauben halten dich für eine Amtsperson. Nutze die Macht weise.',
+    lowComment: 'Tauben misstrauen dir. Das ehrt dich.',
   },
   {
-    label: 'Talent für charmante Umwege',
-    emoji: '🧭',
-    highComment: 'Findet die schönsten Geschichten genau dort, wo kein Schild stand.',
-    lowComment: 'Mag klare Wege – und kommt dafür als Erste oder Erster an.',
+    label: 'Ideen am Schopf packen',
+    emoji: '💡',
+    highComment: 'Du packst Ideen am Schopf – sogar die mit Glatze.',
+    lowComment: 'Du lässt Ideen erst ausreden. Ausgesprochen höflich.',
   },
   {
-    label: 'Immunität gegen heiße Luft',
-    emoji: '🌬️',
-    highComment: 'Durchschaut große Versprechen mit einem einzigen freundlichen Lächeln.',
-    lowComment: 'Gibt Menschen gern einen Vertrauensvorschuss – ein schöner Zug.',
+    label: 'Daumendrück-Kapazität',
+    emoji: '👍',
+    highComment: 'Bis zu vierzehn Prüfungen gleichzeitig, inklusive Wetter.',
+    lowComment: 'Ein Daumen pro Anliegen. Ehrliches Handwerk.',
   },
   {
-    label: 'Gespür für gutes Timing',
-    emoji: '⏳',
-    highComment: 'Kommt selten zu früh, aber erstaunlich oft genau im richtigen Augenblick.',
-    lowComment: 'Schafft sich den richtigen Augenblick einfach selbst.',
+    label: 'Handlungsstränge pro Woche',
+    emoji: '🧶',
+    highComment: 'So viele, dass man daraus einen Pullover stricken könnte.',
+    lowComment: 'Ein einziger Strang, aber dafür sauber verknotet.',
   },
   {
-    label: 'Eleganz beim Widersprechen',
-    emoji: '♟️',
-    highComment: 'Kann so charmant „Nein“ sagen, dass es fast wie ein Kompliment klingt.',
-    lowComment: 'Sagt klar, was Sache ist – spart allen Beteiligten wertvolle Zeit.',
+    label: 'Talent, Butter streichzart zu denken',
+    emoji: '🧈',
+    highComment: 'Deine Butter ist weich, bevor sie den Kühlschrank verlässt.',
+    lowComment: 'Deine Butter bleibt hart. Wie deine Prinzipien.',
+  },
+  {
+    label: 'Glaubwürdigkeit bei Pferden',
+    emoji: '🐎',
+    highComment: 'Das Pferd nickt. Pferde nicken selten.',
+    lowComment: 'Das Pferd erbittet sich Bedenkzeit.',
   },
 ];
 
 const OMEN_OBJECTS = [
-  'Ein wohlgesetztes Kompliment zur rechten Zeit',
-  'Ein vergessener Zettel mit einer überraschend guten Idee',
-  'Ein Schlüssel, der beim ersten Versuch passt',
-  'Eine kleine Münze mit Glanz auf der richtigen Seite',
-  'Ein Buch, das genau an der richtigen Stelle aufschlägt',
-  'Ein unerwartetes Lächeln im Vorbeigehen',
-  'Ein warmes Getränk im genau richtigen Moment',
-  'Eine grüne Ampel, mit der du nicht gerechnet hast',
+  'Eine Ente, die dich etwas zu lange ansieht',
+  'Ein Löffel, der falsch herum in der Schublade liegt',
+  'Ein einzelner Handschuh – er weiß Bescheid',
+  'Eine Socke, die aus der Waschmaschine zurückkehrt',
+  'Ein Brot mit verdächtig viel Selbstbewusstsein',
+  'Ein Kugelschreiber, der beim ersten Klick schreibt',
+  'Eine Wolke in Form deines Ellenbogens',
+  'Ein Radiergummi, der nach Ananas riecht',
+  'Ein Parkautomat, der Wechselgeld gibt',
 ];
 
 const DAILY_WARNINGS: Record<HumorMode, string[]> = {
   witzig: [
-    'Versprich heute nichts leichtfertig per Handschlag – dein Charme sorgt dafür, dass man dich sofort beim Wort nimmt.',
-    'Hüte dich vor dem Satz „Das mache ich im Handumdrehen“ – manchmal hat die Schraube eine eigene Meinung.',
-    'Wenn dir heute eine zu gute Pointe auf der Zunge liegt: Kurz lächeln, eine Sekunde warten – dann sitzt sie doppelt so gut.',
-    'Verliere heute nicht die Geduld mit Leuten, die langsamer denken als du – schenke ihnen einfach ein freundliches Kopfnicken.',
+    'Gib heute niemandem die Hand, der sie behalten will.',
+    'Leg heute nicht die Hand ins Feuer. Auch nicht für Toast.',
+    'Wenn dir heute jemand die Hand reicht: zurückgeben. Das ist keine Schenkung.',
+    'Trau heute keiner Gurke, die verdächtig gerade gewachsen ist.',
+    'Meide Menschen, die „Kurze Frage“ sagen und dabei einen Ordner tragen.',
   ],
   drama: [
-    'Gib heute nichts voreilig aus der Hand, was dir lieb ist – besonders nicht deinen letzten freien Abend dieser Woche.',
-    'Traue keinem allzu glatten Plan ohne kleine Lücke für den Zufall; gerade dort versteckt sich heute das Beste.',
-    'Meide heute unnötige Eile – das Schicksal bevorzugt Menschen, die noch Zeit für einen zweiten Blick haben.',
+    'HÜTE DICH vor dem dritten Teelöffel. Du weißt, welcher gemeint ist.',
+    'Eine Gestalt mit Hut wird dir eine Frage stellen. Die Antwort lautet „Mittwoch“. Frage nicht, warum.',
+    'Wandle heute nicht unter Leitern. Wandle auch nicht über Leitern. Lass Leitern ganz allgemein in Frieden.',
   ],
   roast: [
-    'Lass heute ausnahmsweise mal jemand anderen das letzte Wort haben – nur um zu sehen, wie verwirrt die Person danach guckt.',
-    'Wenn dein Kopf heute wieder drei Schritte vorausrennt, nimm ruhig ab und zu die Füße mit.',
-    'Widerstehe der Versuchung, eine perfekt funktionierende Sache noch schnell „zu optimieren“.',
+    'Du wirst heute wieder „Bin gleich da“ schreiben, während du noch die zweite Socke suchst. Die Linien sehen alles.',
+    'Hör auf, Zimmerpflanzen zu fragen, wie es ihnen geht, wenn du sie nicht gießt.',
+    'Nimm heute nichts persönlich – schon gar nicht diese Deutung.',
   ],
 };
 
 const FORECASTS_48H: Record<HumorMode, string[]> = {
   witzig: [
-    'In den nächsten 48 Stunden spielt dir das Timing in die Karten: Ein Gespräch nimmt eine unerwartet angenehme Wendung, und etwas, das dir zuletzt im Weg lag, löst sich fast im Handumdrehen.',
-    'Die kommenden zwei Tage belohnen deinen feinen Sinn für Zwischentöne. Eine kleine Geste bringt eine große Reaktion – und ein längst fälliger Grund zum Schmunzeln steht schon vor der Tür.',
-    'Innerhalb der nächsten 48 Stunden zahlt sich deine Gelassenheit aus: Während andere noch suchen, hast du die elegante Lösung längst bei der Hand. Gönn dir danach etwas Schönes.',
-    'Zwei gute Tage für kluge Einfälle und leichte Begegnungen: Jemand erinnert sich überraschend warm an etwas, das du längst vergessen hattest. Nimm das Kompliment einfach an, ohne abzuwinken.',
+    'In den nächsten 48 Stunden wirst du etwas suchen, das du gerade in der Hand hältst. Das Orakel empfiehlt: zuerst in der Hand nachsehen. Danach stehen alle Zeichen auf Durchbruch – vermutlich beim Öffnen eines widerspenstigen Glases.',
+    'Binnen zwei Tagen begegnet dir eine Gelegenheit, verkleidet als Unannehmlichkeit. Du erkennst sie an der falschen Nase. Greif zu – aber nicht an die Nase.',
+    'Die nächsten 48 Stunden bringen einen Geistesblitz unter der Dusche. Leg einen wasserfesten Stift bereit, sonst bleibt am Ende nur ein nasser Gedanke.',
+    'In spätestens 48 Stunden fragt dich jemand: „Kennst du das?“ Du wirst es kennen. Das wird euch verbinden – möglicherweise für immer, mindestens für drei Minuten.',
   ],
   drama: [
-    'In den kommenden 48 Stunden neigt sich das Glück ein kleines Stück zu dir herüber: Eine unerwartete Nachricht hellt deinen Tag auf, und ein kleiner Zufall wirkt, als wäre er von langer Hand für dich eingefädelt worden.',
-    'Die Linien künden von zwei Tagen voller freundlicher Fügungen: Die richtige Begegnung zur rechten Stunde, ein treffendes Wort im rechten Moment – und am Abend das wohlige Gefühl, genau am richtigen Platz zu sein.',
+    'Wenn der Mond zweimal über dein Dach gezogen ist, wird sich ein Paket verspäten – doch siehe! Es wird das Paket eines anderen sein, und du wirst lächeln wie eine Sphinx mit Gratis-Versand.',
+    'Zwei Sonnenaufgänge noch, dann spricht eine Taube zu dir. Nicht mit Worten – mit Blicken. Verstehe sie. Und gib ihr nicht dein Brötchen, das ist eine Prüfung.',
   ],
   roast: [
-    'Prognose für die nächsten 48 Stunden: Du wirst mindestens einmal völlig zu Recht „Hab ich doch gesagt“ denken – und es mit so viel Charme für dich behalten, dass man dir allein dafür applaudieren müsste.',
-    'In den kommenden zwei Tagen beweist du wieder einmal dein Talent für stilvolle Rettung auf den letzten Metern. Am Ende sieht alles souverän aus – dein kleines Geheimnis bleibt bei Aurelia Noctis sicher verwahrt.',
+    'Prognose: In 48 Stunden fasst du einen Vorsatz. In 49 Stunden deutest du ihn elegant um. Das Orakel nennt das Flexibilität und schämt sich ein bisschen mit.',
+    'In den kommenden zwei Tagen winkst du jemandem zurück, der gar nicht dir gewinkt hat. Mach einfach weiter, als wäre es Absicht, und richte dabei die Frisur. Die Linien bestätigen: Das ist Souveränität.',
   ],
 };
 
 const ORACLE_STAMPS: Record<HumorMode, string[]> = {
-  witzig: ['HAND & FUSS', 'FEINES HÄNDCHEN', 'KLARE LINIE', 'GOLDENE SIGNATUR'],
-  drama: ['MONDLICHT-SIEGEL', 'HOHES OMEN', 'STERNENGEPRÜFT', 'ORAKEL-SEGEN'],
-  roast: ['CHARMANT ENTLARVT', 'SPITZE FEDER', 'FALTEN LÜGEN NICHT', 'MIT AUGENZWINKERN'],
+  witzig: ['HANDVERLESEN', 'DAUMEN GEDRÜCKT', 'HANDFEST BEGLAUBIGT', 'KRÜMEL GEDEUTET'],
+  drama: ['VOM MOND GESIEGELT', 'DREIFACH GEKNÖCHELT', 'KOSMISCH NOTARIELL', 'SATURN ENTHÄLT SICH'],
+  roast: ['ERTAPPT', 'HANDZAHM? NIE.', 'DAUMEN RUNTER, HERZ HOCH', 'SCHONUNGSLOS EINGECREMT'],
 };
 
 /**
- * Generates a complete, charming & wordplay-rich German palm reading from CV PalmFeatures.
+ * Generates a complete, absurd & wordplay-rich German palm reading from CV PalmFeatures.
  */
 export function generatePalmReading(
   features: PalmFeatures,
@@ -625,11 +635,11 @@ export function generatePalmReading(
   const handSideNote =
     options.handSide === 'left'
       ? options.humorMode === 'roast'
-        ? 'Linke Hand: Zeigt deine angeborenen Talente – also das brillante Startpaket, mit dem die Natur dich ins Rennen geschickt hat.'
-        : 'Linke Hand: Zeigt deine angeborenen Anlagen, stillen Wünsche und das feine Gespür, das du von Haus aus mitbringst.'
+        ? 'Linke Hand: Deine Werkseinstellungen. Was du daraus gemacht hast, verrät die rechte – wir wollen nicht petzen.'
+        : 'Linke Hand: Zeigt, was dir in die Wiege gelegt wurde – inklusive des Talents, das du noch nicht gefunden hast, weil es unter dem Bett liegt.'
       : options.humorMode === 'roast'
-        ? 'Rechte Hand: Zeigt, was du aus deinen Anlagen gemacht hast – eine herrlich eigenwillige Handschrift.'
-        : 'Rechte Hand: Zeigt deinen aktiven Weg, deine Entscheidungen und die Spuren deiner schönsten Umwege.';
+        ? 'Rechte Hand: Zeigt, was du aus deinen Anlagen gemacht hast. Die Anlagen hätten da ein paar Rückfragen.'
+        : 'Rechte Hand: Dein Lebenslauf in Handschrift – ohne Lücken, nur mit Kurven, Kaffeeflecken und einer Unterschrift, die keiner lesen kann.';
 
   const lineReadings = features.lines.map((l) => buildLineReading(l, options.humorMode, rng));
 
