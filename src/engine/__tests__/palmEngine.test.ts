@@ -185,7 +185,7 @@ describe('hand landmark geometry', () => {
 });
 
 describe('image evidence', () => {
-  function fixture(kind: 'plain' | 'noise' | 'shadow' | 'straight' | 'fork' | 'cross') {
+  function fixture(kind: 'dim-fold' | 'dim-plain' | 'plain' | 'noise' | 'shadow' | 'straight' | 'fork' | 'cross') {
     const width = 400;
     const data = new Uint8ClampedArray(width * width * 4);
     // Palm quad spans approximately (95, 140)..(300, 340), thumb on the left.
@@ -199,6 +199,14 @@ describe('image evidence', () => {
         const arm = (kind === 'fork' || kind === 'cross') && x >= 141 &&
           x <= (kind === 'cross' ? 193 : 167) && Math.abs(y-183-(x-167)*0.7) <= 1;
         const dark = kind === 'shadow' ? y > 183 : kind !== 'plain' && (main || arm);
+        if (kind === 'dim-fold' || kind === 'dim-plain') {
+          // A weak fold under a smooth diagonal lighting gradient and sensor noise.
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          const light = Math.round(30 + x * 0.13 + y * 0.07) + (seed >>> 30);
+          const value = light - (kind === 'dim-fold' && main ? 8 : 0);
+          data.set([value + 18, value, value - 11, 255], (y * width + x) * 4);
+          continue;
+        }
         if (kind === 'noise') {
           seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
           const noise = (seed >>> 26) - 32;
@@ -215,6 +223,13 @@ describe('image evidence', () => {
     expect(fixture('plain').lines).toEqual([]);
     expect(fixture('shadow').lines).toEqual([]);
     expect(fixture('noise').lines).toEqual([]);
+  });
+
+  it('recovers a low-contrast fold in uneven light without tracing the lighting gradient', () => {
+    const lines = fixture('dim-fold').lines;
+    expect(lines.map(line => line.id)).toEqual(['heart']);
+    expect(lines[0].points.every(p => Math.abs(p.y * 400 - 183) <= 2)).toBe(true);
+    expect(fixture('dim-plain').lines).toEqual([]);
   });
 
   it('tracks a visible fold without inventing other lines or branches', () => {

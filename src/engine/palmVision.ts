@@ -133,6 +133,44 @@ export function assessFrameQuality(buf: PixelBuffer): FrameQuality {
 }
 
 /**
+ * Estimate illumination over an area wider than a crease, subtract it and
+ * amplify the remaining detail. Bound the gain in shadows and noisy photos.
+ * A summed-area table keeps the cost independent of the window size.
+ */
+function normalizePalmLighting(
+  smooth: Float32Array, width: number, height: number, palmSize: number, noise: number
+): Float32Array {
+  const stride = width + 1;
+  const integral = new Float64Array(stride * (height + 1));
+  for (let y = 0; y < height; y++) {
+    let rowSum = 0;
+    for (let x = 0; x < width; x++) {
+      rowSum += smooth[y * width + x];
+      integral[(y + 1) * stride + x + 1] = integral[y * stride + x + 1] + rowSum;
+    }
+  }
+
+  const radius = clamp(Math.round(palmSize * 0.09), 8, 40);
+  const maxGain = clamp(3 - noise * 0.12, 1, 3);
+  const detail = new Float32Array(smooth.length);
+  for (let y = 0; y < height; y++) {
+    const top = Math.max(0, y - radius);
+    const bottom = Math.min(height, y + radius + 1);
+    for (let x = 0; x < width; x++) {
+      const left = Math.max(0, x - radius);
+      const right = Math.min(width, x + radius + 1);
+      const sum = integral[bottom * stride + right] - integral[top * stride + right]
+        - integral[bottom * stride + left] + integral[top * stride + left];
+      const illumination = sum / ((right - left) * (bottom - top));
+      const gain = clamp(220 / Math.max(illumination, 1), 1, maxGain);
+      const i = y * width + x;
+      detail[i] = (smooth[i] - illumination) * gain;
+    }
+  }
+  return detail;
+}
+
+/**
  * Computes a local valley-response map (dark thin creases stand out strongly).
  */
 function buildCreaseMap(
@@ -143,7 +181,7 @@ function buildCreaseMap(
   box: Box
 ): Float32Array {
   const map = new Float32Array(width * height);
-  const smooth = new Float32Array(gray.length);
+  const smooth = gray.slice();
   const residuals = new Uint32Array(256);
   let samples = 0;
   for (let y = 1; y < height - 1; y++) {
@@ -163,6 +201,7 @@ function buildCreaseMap(
   let medianResidual = 0;
   let count = residuals[0];
   while (count < samples / 2) count += residuals[++medianResidual];
+  const detail = normalizePalmLighting(smooth, width, height, palmSize, medianResidual);
   const noiseFloor = Math.max(3, medianResidual * 3);
   const distances = offsets.concat(offsets.map(offset => offset * 2));
   const margin = 2 * radius + 1;
@@ -171,9 +210,14 @@ function buildCreaseMap(
       const i = y * width + x;
       let ridge = 0;
       for (const d of distances) {
-        ridge = Math.max(ridge, Math.min(smooth[i - d], smooth[i + d]) - smooth[i]);
+        // Require independent evidence in the denoised input. Local illumination
+        // correction alone can create a halo along a hard shadow boundary.
+        const contrast = Math.min(smooth[i - d], smooth[i + d]) - smooth[i];
+        if (contrast <= noiseFloor) continue;
+        const enhanced = Math.min(detail[i - d], detail[i + d]) - detail[i];
+        ridge = Math.max(ridge, enhanced - noiseFloor, contrast - noiseFloor);
       }
-      map[i] = clamp((ridge - noiseFloor) / 32, 0, 1);
+      map[i] = clamp(ridge / 32, 0, 1);
     }
   }
   return map;
