@@ -80,8 +80,8 @@ export function CameraScanner({
           stream = await navigator.mediaDevices.getUserMedia({
             video: {
               facingMode: { ideal: mode },
-              width: { ideal: 1280 },
-              height: { ideal: 960 },
+              width: { ideal: 1920 },
+              height: { ideal: 1440 },
             },
             audio: false,
           });
@@ -100,8 +100,20 @@ export function CameraScanner({
 
         const track = stream.getVideoTracks()[0];
         if (track && typeof track.getCapabilities === 'function') {
-          const caps = track.getCapabilities() as MediaTrackCapabilities & { torch?: boolean };
+          const caps = track.getCapabilities() as MediaTrackCapabilities & {
+            torch?: boolean;
+            focusMode?: string[];
+          };
           setTorchSupported(Boolean(caps.torch));
+          if (Array.isArray(caps.focusMode) && caps.focusMode.includes('continuous')) {
+            track
+              .applyConstraints({
+                advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet],
+              })
+              .catch(() => {
+                // Continuous autofocus is optional
+              });
+          }
         }
 
         setCameraState('active');

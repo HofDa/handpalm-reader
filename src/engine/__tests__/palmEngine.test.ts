@@ -253,6 +253,104 @@ describe('image evidence', () => {
     expect(Math.abs(fork!.points[0].x * 400 - 167)).toBeLessThan(6);
     expect(fixture('cross').lines.find(line => line.id === 'heart')?.fork).toBeUndefined();
   });
+
+  it('traces creases accurately on a 32-degree rotated palm via canonical rectification', () => {
+    const width = 400;
+    const data = new Uint8ClampedArray(width * width * 4);
+    const landmarks = rightPalmLandmarks(32, true); // rotated left palm
+    const q = palmQuadFromLandmarks(landmarks, width, width);
+    const lerp = (a: { x: number; y: number }, b: { x: number; y: number }, t: number) => ({
+      x: a.x + (b.x - a.x) * t,
+      y: a.y + (b.y - a.y) * t,
+    });
+    const uvPt = (u: number, v: number) => lerp(lerp(q[0], q[1], u), lerp(q[3], q[2], u), v);
+
+    // Fill warm skin background
+    for (let i = 0; i < width * width; i++) {
+      data.set([198, 150, 116, 255], i * 4);
+    }
+
+    // Draw heart line along canonical v = 0.24, u = 0.22..0.90
+    const a = uvPt(0.22, 0.24);
+    const b = uvPt(0.90, 0.24);
+    const segLen = Math.hypot(b.x - a.x, b.y - a.y);
+    for (let y = 0; y < width; y++) {
+      for (let x = 0; x < width; x++) {
+        const t = ((x - a.x) * (b.x - a.x) + (y - a.y) * (b.y - a.y)) / (segLen * segLen);
+        if (t < 0 || t > 1) continue;
+        const projX = a.x + t * (b.x - a.x);
+        const projY = a.y + t * (b.y - a.y);
+        if (Math.hypot(x - projX, y - projY) <= 1.8) {
+          data.set([110, 74, 54, 255], (y * width + x) * 4);
+        }
+      }
+    }
+
+    const res = analyzePalmPixels({ width, height: width, data }, 'left', landmarks);
+    const heart = res.lines.find(line => line.id === 'heart');
+    expect(heart).toBeDefined();
+    // Every traced point must lie within ~4px of the rotated line segment
+    for (const p of heart!.points) {
+      const px = p.x * width;
+      const py = p.y * width;
+      const dist =
+        Math.abs((b.y - a.y) * px - (b.x - a.x) * py + b.x * a.y - b.y * a.x) / segLen;
+      expect(dist).toBeLessThan(4.5);
+    }
+  });
+
+  it('recovers green-channel creases under warm red-saturated lighting and suppresses specular glare', () => {
+    const width = 400;
+    const data = new Uint8ClampedArray(width * width * 4);
+    const landmarks = rightPalmLandmarks().map(p => ({ x: 1 - p.x, y: p.y }));
+    landmarks[5] = { x: 0.30, y: 0.35 };
+    landmarks[17] = { x: 0.71, y: 0.35 };
+
+    for (let y = 0; y < width; y++) {
+      for (let x = 0; x < width; x++) {
+        const main = x >= 140 && x <= 285 && Math.abs(y - 183) <= 1;
+        // Bright specular hotspot on the lower palm mount
+        const glare = Math.hypot(x - 210, y - 270) < 28;
+        if (glare) {
+          data.set([254, 248, 242, 255], (y * width + x) * 4);
+        } else if (main) {
+          // Red stays saturated at 248; crease contrast is primarily in green & blue
+          data.set([248, 128, 102, 255], (y * width + x) * 4);
+        } else {
+          data.set([250, 174, 140, 255], (y * width + x) * 4);
+        }
+      }
+    }
+
+    const res = analyzePalmPixels({ width, height: width, data }, 'left', landmarks);
+    expect(res.lines.map(l => l.id)).toEqual(['heart']);
+    expect(res.lines[0].points.every(p => Math.abs(p.y * 400 - 183) <= 2.5)).toBe(true);
+  });
+
+  it('separates crossing horizontal and vertical creases without collapsing onto the same path', () => {
+    const width = 400;
+    const data = new Uint8ClampedArray(width * width * 4);
+    const landmarks = rightPalmLandmarks().map(p => ({ x: 1 - p.x, y: p.y }));
+    landmarks[5] = { x: 0.30, y: 0.35 };
+    landmarks[17] = { x: 0.71, y: 0.35 };
+
+    for (let y = 0; y < width; y++) {
+      for (let x = 0; x < width; x++) {
+        const heart = x >= 135 && x <= 288 && Math.abs(y - 185) <= 1;
+        const fate = y >= 180 && y <= 326 && Math.abs(x - 204) <= 1;
+        data.set(heart || fate ? [104, 72, 54, 255] : [196, 146, 111, 255], (y * width + x) * 4);
+      }
+    }
+
+    const res = analyzePalmPixels({ width, height: width, data }, 'left', landmarks);
+    const ids = res.lines.map(l => l.id);
+    expect(ids).toContain('heart');
+    expect(ids).toContain('fate');
+    const heart = res.lines.find(l => l.id === 'heart')!;
+    const fate = res.lines.find(l => l.id === 'fate')!;
+    expect(heart.points.every(p => Math.abs(p.y * 400 - 185) <= 3)).toBe(true);
+    expect(fate.points.every(p => Math.abs(p.x * 400 - 204) <= 3)).toBe(true);
+  });
 });
 
 describe('readingGenerator', () => {

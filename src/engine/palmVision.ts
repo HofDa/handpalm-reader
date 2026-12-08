@@ -6,6 +6,7 @@ import type {
   PalmFeatures,
   PalmLineId,
 } from '../types/palm';
+import { preprocessPalmPatch, skinCreaseLuminance, type PreprocessedPalm } from './palmPreprocess';
 
 export interface PixelBuffer {
   data: Uint8ClampedArray;
@@ -29,6 +30,11 @@ interface Box {
   y1: number;
 }
 
+interface Pt {
+  x: number;
+  y: number;
+}
+
 const LINE_META: Record<PalmLineId, { name: string; color: string }> = {
   heart: { name: 'Herzlinie', color: '#ff6b8b' },
   head: { name: 'Kopflinie', color: '#4cd7ff' },
@@ -37,9 +43,17 @@ const LINE_META: Record<PalmLineId, { name: string; color: string }> = {
   bonus: { name: 'Mondberg-Falte', color: '#b78bfa' },
 };
 
+const CANON_SIZE = 200;
+const CANON_PAD = 0.14;
+
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
 }
+
+const sub2 = (a: Pt, b: Pt): Pt => ({ x: a.x - b.x, y: a.y - b.y });
+const add2 = (a: Pt, b: Pt): Pt => ({ x: a.x + b.x, y: a.y + b.y });
+const mul2 = (a: Pt, k: number): Pt => ({ x: a.x * k, y: a.y * k });
+const dist2 = (a: Pt, b: Pt): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 /**
  * Broad skin-tone detector in YCbCr + RGB space designed to work across
@@ -57,6 +71,8 @@ function isSkinPixel(r: number, g: number, b: number): boolean {
 
 /**
  * Fast live camera quality evaluation inside the palm alignment zone.
+ * Uses high-frequency Laplacian energy on the green-dominant crease channel
+ * so sharpness reflects actual focus rather than broad illumination gradients.
  */
 export function assessFrameQuality(buf: PixelBuffer): FrameQuality {
   const { data, width, height } = buf;
@@ -79,9 +95,14 @@ export function assessFrameQuality(buf: PixelBuffer): FrameQuality {
   let lumSum = 0;
   let skinCount = 0;
   let total = 0;
-  let edgeEnergy = 0;
+  let detailEnergy = 0;
 
   const stride = Math.max(1, Math.floor(Math.min(width, height) / 96));
+
+  const lumAt = (px: number, py: number) => {
+    const o = (py * width + px) * 4;
+    return skinCreaseLuminance(data[o], data[o + 1], data[o + 2]);
+  };
 
   for (let y = y0 + stride; y < y1 - stride; y += stride) {
     for (let x = x0 + stride; x < x1 - stride; x += stride) {
@@ -95,17 +116,17 @@ export function assessFrameQuality(buf: PixelBuffer): FrameQuality {
       if (isSkinPixel(r, g, b)) skinCount++;
       total++;
 
-      const idxR = (y * width + (x + stride)) * 4;
-      const idxD = ((y + stride) * width + x) * 4;
-      const lumR = 0.299 * data[idxR] + 0.587 * data[idxR + 1] + 0.114 * data[idxR + 2];
-      const lumD = 0.299 * data[idxD] + 0.587 * data[idxD + 1] + 0.114 * data[idxD + 2];
-      edgeEnergy += Math.abs(lum - lumR) + Math.abs(lum - lumD);
+      const c = skinCreaseLuminance(r, g, b);
+      const lap = Math.abs(
+        4 * c - lumAt(x - stride, y) - lumAt(x + stride, y) - lumAt(x, y - stride) - lumAt(x, y + stride)
+      );
+      detailEnergy += lap;
     }
   }
 
   const brightness = total > 0 ? lumSum / (total * 255) : 0;
   const skinCoverage = total > 0 ? skinCount / total : 0;
-  const sharpness = total > 0 ? clamp(edgeEnergy / (total * 22), 0, 1) : 0;
+  const sharpness = total > 0 ? clamp(detailEnergy / (total * 28), 0, 1) : 0;
 
   let hint = 'Die Hand ist gut beleuchtet. Jetzt aufnehmen.';
   let status: FrameQuality['status'] = 'good';
@@ -130,97 +151,6 @@ export function assessFrameQuality(buf: PixelBuffer): FrameQuality {
   }
 
   return { brightness, sharpness, skinCoverage, ready, status, hint };
-}
-
-/**
- * Estimate illumination over an area wider than a crease, subtract it and
- * amplify the remaining detail. Bound the gain in shadows and noisy photos.
- * A summed-area table keeps the cost independent of the window size.
- */
-function normalizePalmLighting(
-  smooth: Float32Array, width: number, height: number, palmSize: number, noise: number
-): Float32Array {
-  const stride = width + 1;
-  const integral = new Float64Array(stride * (height + 1));
-  for (let y = 0; y < height; y++) {
-    let rowSum = 0;
-    for (let x = 0; x < width; x++) {
-      rowSum += smooth[y * width + x];
-      integral[(y + 1) * stride + x + 1] = integral[y * stride + x + 1] + rowSum;
-    }
-  }
-
-  const radius = clamp(Math.round(palmSize * 0.09), 8, 40);
-  const maxGain = clamp(3 - noise * 0.12, 1, 3);
-  const detail = new Float32Array(smooth.length);
-  for (let y = 0; y < height; y++) {
-    const top = Math.max(0, y - radius);
-    const bottom = Math.min(height, y + radius + 1);
-    for (let x = 0; x < width; x++) {
-      const left = Math.max(0, x - radius);
-      const right = Math.min(width, x + radius + 1);
-      const sum = integral[bottom * stride + right] - integral[top * stride + right]
-        - integral[bottom * stride + left] + integral[top * stride + left];
-      const illumination = sum / ((right - left) * (bottom - top));
-      const gain = clamp(220 / Math.max(illumination, 1), 1, maxGain);
-      const i = y * width + x;
-      detail[i] = (smooth[i] - illumination) * gain;
-    }
-  }
-  return detail;
-}
-
-/**
- * Computes a local valley-response map (dark thin creases stand out strongly).
- */
-function buildCreaseMap(
-  gray: Float32Array,
-  width: number,
-  height: number,
-  palmSize: number,
-  box: Box
-): Float32Array {
-  const map = new Float32Array(width * height);
-  const smooth = gray.slice();
-  const residuals = new Uint32Array(256);
-  let samples = 0;
-  for (let y = 1; y < height - 1; y++) {
-    for (let x = 1; x < width - 1; x++) {
-      const i = y * width + x;
-      smooth[i] = (4 * gray[i] + gray[i - 1] + gray[i + 1] + gray[i - width] + gray[i + width]) / 8;
-      if (x >= box.x0 && x < box.x1 && y >= box.y0 && y < box.y1) {
-        residuals[Math.round(Math.abs(gray[i] - smooth[i]))]++;
-        samples++;
-      }
-    }
-  }
-  // Both banks must be brighter than the fold. A one-sided shadow edge
-  // therefore produces almost no response, regardless of its contrast.
-  const radius = clamp(Math.round(palmSize / 48), 2, 6);
-  const offsets = [radius, radius * width, radius * (width + 1), radius * (width - 1)];
-  let medianResidual = 0;
-  let count = residuals[0];
-  while (count < samples / 2) count += residuals[++medianResidual];
-  const detail = normalizePalmLighting(smooth, width, height, palmSize, medianResidual);
-  const noiseFloor = Math.max(3, medianResidual * 3);
-  const distances = offsets.concat(offsets.map(offset => offset * 2));
-  const margin = 2 * radius + 1;
-  for (let y = margin; y < height - margin; y++) {
-    for (let x = margin; x < width - margin; x++) {
-      const i = y * width + x;
-      let ridge = 0;
-      for (const d of distances) {
-        // Require independent evidence in the denoised input. Local illumination
-        // correction alone can create a halo along a hard shadow boundary.
-        const contrast = Math.min(smooth[i - d], smooth[i + d]) - smooth[i];
-        if (contrast <= noiseFloor) continue;
-        const enhanced = Math.min(detail[i - d], detail[i + d]) - detail[i];
-        ridge = Math.max(ridge, enhanced - noiseFloor, contrast - noiseFloor);
-      }
-      map[i] = clamp(ridge / 32, 0, 1);
-    }
-  }
-  return map;
 }
 
 /**
@@ -255,7 +185,6 @@ function findPalmBox(skinMask: Uint8Array, width: number, height: number): {
   const skinCoverage = total > 0 ? count / total : 0;
 
   if (skinCoverage < 0.12) {
-    // Fallback to standard palm guide box so we still produce a sensible overlay
     const box: Box = {
       x0: Math.floor(width * 0.24),
       y0: Math.floor(height * 0.34),
@@ -269,7 +198,6 @@ function findPalmBox(skinMask: Uint8Array, width: number, height: number): {
     };
   }
 
-  // Find dense horizontal and vertical percentiles (10%..90%) to ignore stray fingers/background
   let accum = 0;
   let x0 = gx0;
   let x1 = gx1;
@@ -312,7 +240,6 @@ function findPalmBox(skinMask: Uint8Array, width: number, height: number): {
   const fullWidth = Math.max(20, x1 - x0);
   const aspectRatio = fullHeight / fullWidth;
 
-  // Palm core is typically the lower ~62% of the full hand silhouette (below the fingers)
   const palmY0 = Math.floor(yTop + fullHeight * 0.32);
   const palmY1 = Math.floor(yBot - fullHeight * 0.04);
   const palmX0 = Math.floor(x0 + fullWidth * 0.06);
@@ -329,30 +256,107 @@ function findPalmBox(skinMask: Uint8Array, width: number, height: number): {
 }
 
 /**
- * Traces the strongest crease curve across a parametric corridor using dynamic programming.
- * At each step t in [0..steps-1], the guide point is (cx(t), cy(t)) and we search along
- * normal offset d in [-band..+band] pixels.
+ * Warps the palm quad (or fallback palm box) into a canonical upright, scale-normalized,
+ * thumb-on-left (u=0 -> u=1) 256x256 patch using bilinear interpolation.
+ */
+function warpCanonicalPalm(
+  buf: PixelBuffer,
+  palmToSource: (u: number, v: number) => Pt,
+  hasHand: boolean
+): { lum: Float32Array; mask: Uint8Array; size: number } {
+  const { data, width, height } = buf;
+  const size = CANON_SIZE;
+  const lum = new Float32Array(size * size);
+  const mask = new Uint8Array(size * size);
+  const span = 1 + 2 * CANON_PAD;
+
+  for (let cy = 0; cy < size; cy++) {
+    const v = -CANON_PAD + (cy / (size - 1)) * span;
+    const row = cy * size;
+    const inCoreV = v >= 0.02 && v <= 0.98;
+
+    for (let cx = 0; cx < size; cx++) {
+      const u = -CANON_PAD + (cx / (size - 1)) * span;
+      const src = palmToSource(u, v);
+      const inBounds = src.x >= 0 && src.x <= width - 1 && src.y >= 0 && src.y <= height - 1;
+      const sx = clamp(src.x, 0, width - 1.001);
+      const sy = clamp(src.y, 0, height - 1.001);
+
+      const x0 = Math.floor(sx);
+      const y0 = Math.floor(sy);
+      const fx = sx - x0;
+      const fy = sy - y0;
+
+      const o00 = (y0 * width + x0) * 4;
+      const o10 = o00 + 4;
+      const o01 = o00 + width * 4;
+      const o11 = o01 + 4;
+
+      const w00 = (1 - fx) * (1 - fy);
+      const w10 = fx * (1 - fy);
+      const w01 = (1 - fx) * fy;
+      const w11 = fx * fy;
+
+      const r = data[o00] * w00 + data[o10] * w10 + data[o01] * w01 + data[o11] * w11;
+      const g = data[o00 + 1] * w00 + data[o10 + 1] * w10 + data[o01 + 1] * w01 + data[o11 + 1] * w11;
+      const b = data[o00 + 2] * w00 + data[o10 + 2] * w10 + data[o01 + 2] * w01 + data[o11 + 2] * w11;
+
+      lum[row + cx] = skinCreaseLuminance(r, g, b);
+      const inCore = inCoreV && u >= 0.02 && u <= 0.98;
+      if (inBounds && (isSkinPixel(r, g, b) || (hasHand && inCore))) {
+        mask[row + cx] = 1;
+      }
+    }
+  }
+
+  return { lum, mask, size };
+}
+
+/** Converts palm-normalized (u, v) to canonical pixel coordinates. */
+function uvToCanon(u: number, v: number): Pt {
+  const span = 1 + 2 * CANON_PAD;
+  return {
+    x: ((u + CANON_PAD) / span) * (CANON_SIZE - 1),
+    y: ((v + CANON_PAD) / span) * (CANON_SIZE - 1),
+  };
+}
+
+/** Converts canonical pixel coordinates back to palm-normalized (u, v). */
+function canonToUv(cx: number, cy: number): { u: number; v: number } {
+  const span = 1 + 2 * CANON_PAD;
+  return {
+    u: -CANON_PAD + (cx / (CANON_SIZE - 1)) * span,
+    v: -CANON_PAD + (cy / (CANON_SIZE - 1)) * span,
+  };
+}
+
+/**
+ * Orientation-aligned dynamic programming crease tracer in canonical palm space.
+ * Combines multi-scale valley strength with directional tangent agreement so crossing
+ * folds (e.g. Fate crossing Head) cannot hijack the path.
  */
 function traceGuidedCrease(
-  creaseMap: Float32Array,
-  width: number,
-  height: number,
-  guidePoints: Array<{ x: number; y: number }>,
+  prep: PreprocessedPalm,
+  guidePoints: Pt[],
   bandPx: number,
-  smoothPenalty: number
+  smoothPenalty: number,
+  claimedMask: Float32Array,
+  allowSharedOrigin: boolean
 ) {
+  const { valleyMap, tangentX, tangentY, width, height } = prep;
   const steps = guidePoints.length;
   const states = bandPx * 2 + 1;
 
-  // Compute perpendicular unit normals at each guide point
-  const normals: Array<{ nx: number; ny: number }> = [];
+  const normals: Array<{ nx: number; ny: number; tx: number; ty: number }> = [];
   for (let i = 0; i < steps; i++) {
     const prev = guidePoints[Math.max(0, i - 1)];
     const next = guidePoints[Math.min(steps - 1, i + 1)];
     const dx = next.x - prev.x;
     const dy = next.y - prev.y;
     const len = Math.hypot(dx, dy) || 1;
-    normals.push({ nx: -dy / len, ny: dx / len });
+    const tx = dx / len;
+    const ty = dy / len;
+    normals.push({ nx: -ty, ny: tx, tx, ty });
   }
 
   const dp = new Float32Array(steps * states);
@@ -362,20 +366,38 @@ function traceGuidedCrease(
   for (let t = 0; t < steps; t++) {
     const g = guidePoints[t];
     const n = normals[t];
+    const uvG = canonToUv(g.x, g.y);
+    const inSharedOrigin = allowSharedOrigin && uvG.u < 0.28 && uvG.v > 0.26 && uvG.v < 0.48;
+
     for (let s = 0; s < states; s++) {
       const offset = s - bandPx;
-      const px = clamp(Math.round(g.x + n.nx * offset), 0, width - 1);
-      const py = clamp(Math.round(g.y + n.ny * offset), 0, height - 1);
-      // Prefer ridges that also continue approximately along the guide tangent.
-      const dx = Math.round(n.ny * 2);
-      const dy = Math.round(-n.nx * 2);
-      const along = (direction: number) => creaseMap[
-        clamp(py + direction * dy, 0, height - 1) * width + clamp(px + direction * dx, 0, width - 1)
-      ];
-      const center = creaseMap[py * width + px];
-      const v = Math.min(center, (center + along(-1) + along(1)) / 3);
-      // Slight quadratic prior toward the anatomical guide center to avoid jumping to borders
-      const centerPrior = 1 - 0.16 * (offset / Math.max(1, bandPx)) ** 2;
+      const px = clamp(Math.round(g.x + n.nx * offset), 1, width - 2);
+      const py = clamp(Math.round(g.y + n.ny * offset), 1, height - 2);
+      const idx = py * width + px;
+
+      const center = valleyMap[idx];
+      // Check tangential continuity along the crease's OWN measured Hessian tangent
+      // (so curved creases bending away from the nominal guide stay continuous!)
+      const rx = tangentX[idx];
+      const ry = tangentY[idx];
+      const stepTx = Math.hypot(rx, ry) > 0.5 ? rx : n.tx;
+      const stepTy = Math.hypot(rx, ry) > 0.5 ? ry : n.ty;
+      const dx = Math.round(stepTx * 2);
+      const dy = Math.round(stepTy * 2);
+      const backVal = valleyMap[clamp(py - dy, 0, height - 1) * width + clamp(px - dx, 0, width - 1)];
+      const fwdVal = valleyMap[clamp(py + dy, 0, height - 1) * width + clamp(px + dx, 0, width - 1)];
+      const ridgeSupport = center > 0 ? Math.min(center, 0.5 * center + 0.25 * backVal + 0.25 * fwdVal) : 0;
+
+      // Directional alignment between the measured Hessian tangent and the guide tangent
+      // (soft enough to allow natural palm-line curvature up to ~45 deg, strict enough to block 90 deg crossings)
+      const dot = Math.abs(rx * n.tx + ry * n.ty);
+      const orientWeight = center > 0.02 ? 0.25 + 0.75 * Math.pow(dot, 1.35) : 0;
+
+      // Strong exclusivity penalty so later lines cannot double-trace an already-claimed crease
+      const claimFactor = inSharedOrigin ? 1 : Math.max(0, 1 - 0.96 * claimedMask[idx]);
+
+      const v = ridgeSupport * orientWeight * claimFactor;
+      const centerPrior = 1 - 0.14 * (offset / Math.max(1, bandPx)) ** 2;
       sampleVal[t * states + s] = v;
 
       if (t === 0) {
@@ -384,7 +406,7 @@ function traceGuidedCrease(
       } else {
         let bestPrev = -Infinity;
         let bestIdx = s;
-        const maxJump = 3;
+        const maxJump = 2;
         const sMin = Math.max(0, s - maxJump);
         const sMax = Math.min(states - 1, s + maxJump);
         for (let ps = sMin; ps <= sMax; ps++) {
@@ -401,7 +423,6 @@ function traceGuidedCrease(
     }
   }
 
-  // Backtrack best ending state
   let bestEnd = 0;
   let bestScore = -Infinity;
   for (let s = 0; s < states; s++) {
@@ -426,14 +447,15 @@ function traceGuidedCrease(
     cur = back[t * states + cur];
   }
 
-  // Keep the longest supported stretch. Bridge at most two missing samples.
+  // Keep the longest supported stretch. Bridge brief crossing/island gaps (up to 4 samples).
+  const hitThreshold = 0.16;
   let startIndex = 0;
-  let lastHit = -4;
+  let lastHit = -6;
   let bestStart = 0;
   let bestLength = 0;
   for (let i = 0; i < steps; i++) {
-    if (rawPoints[i].v < 0.19) continue;
-    if (i - lastHit > 3) startIndex = i;
+    if (rawPoints[i].v < hitThreshold) continue;
+    if (i - lastHit > 5) startIndex = i;
     lastHit = i;
     const length = i - startIndex + 1;
     if (length > bestLength) {
@@ -441,12 +463,14 @@ function traceGuidedCrease(
       bestStart = startIndex;
     }
   }
-  if (bestLength < Math.max(8, steps * 0.42)) return null;
+  if (bestLength < Math.max(8, steps * 0.38)) return null;
+
   const segment = rawPoints.slice(bestStart, bestStart + bestLength);
+
   // Smooth the traced path with two passes of 5-tap Gaussian-like filter
   let pts = segment.map((p) => ({ x: p.x, y: p.y }));
   for (let pass = 0; pass < 2; pass++) {
-    const next = pts.map((p, i) => {
+    pts = pts.map((p, i) => {
       if (i === 0 || i === pts.length - 1) return p;
       const p0 = pts[Math.max(0, i - 2)];
       const p1 = pts[i - 1];
@@ -458,14 +482,13 @@ function traceGuidedCrease(
         y: (p0.y + 2 * p1.y + 4 * p2.y + 2 * p3.y + p4.y) / 10,
       };
     });
-    pts = next;
   }
 
   let sumV = 0;
   let active = 0;
   for (const p of segment) {
     sumV += p.v;
-    if (p.v >= 0.19) active++;
+    if (p.v >= hitThreshold) active++;
   }
   const meanStrength = sumV / segment.length;
   const activeRatio = active / segment.length;
@@ -484,79 +507,130 @@ function traceGuidedCrease(
   const curvature = clamp((maxDev / chordLen) * 2.4, 0, 1);
 
   return {
-    points: pts.map((p) => ({ x: p.x / width, y: p.y / height })),
+    canonPoints: pts,
     meanStrength,
     activeRatio,
     curvature,
   };
 }
 
-/** Look for a short second arm that separates from the distal part of a fold.
- * Require visible ridge along the arm, a gap between the arms, and no
- * continuation on the opposite side (which would suggest a crossing).
- */
-function findFork(points: NormalizedPoint[], map: Float32Array, width: number, height: number, palmSize: number) {
-  const path = toPixels(points, width, height);
-  const reach = Math.max(8, Math.round(palmSize * 0.1));
-  const strength = (x: number, y: number) => {
-    const px = Math.round(x);
-    const py = Math.round(y);
-    return px >= 0 && py >= 0 && px < width && py < height ? map[py * width + px] : 0;
-  };
-  for (let i = Math.ceil(path.length * 0.55); i < path.length - 3; i++) {
-    const root = path[i];
-    let j = i + 1;
-    while (j < path.length && dist2(root, path[j]) < reach) j++;
-    if (j === path.length) break;
-    const tangent = Math.atan2(path[j].y - root.y, path[j].x - root.x);
-    // A crossing has two incoming arms. Count separated runs of ridge
-    // response on a semicircle behind the junction, allowing curved arms.
-    let incoming = 0;
-    let onRidge = false;
-    const backRadius = reach * 0.7;
-    for (let deg = 95; deg <= 265; deg += 3) {
-      const a = tangent + deg * Math.PI / 180;
-      const hit = strength(root.x + backRadius * Math.cos(a), root.y + backRadius * Math.sin(a)) >= 0.22;
-      if (hit && !onRidge) incoming++;
-      onRidge = hit;
-    }
-    if (incoming !== 1) continue;
-    for (const degrees of [-55, -40, -28, 28, 40, 55]) {
-      const angle = tangent + degrees * Math.PI / 180;
-      const dx = Math.cos(angle);
-      const dy = Math.sin(angle);
-      let hits = 0;
-      let reverse = 0;
-      let separated = 0;
-      for (let d = 1; d <= reach; d++) {
-        const x = root.x + d * dx;
-        const y = root.y + d * dy;
-        if (strength(x, y) >= 0.25) hits++;
-        if (d < reach / 2) continue;
-        if (strength(root.x - d * dx, root.y - d * dy) >= 0.19) reverse++;
-        const main = path[i + Math.round((j - i) * d / reach)];
-        if (strength(main.x, main.y) >= 0.19 && strength((main.x + x) / 2, (main.y + y) / 2) < 0.14) separated++;
-      }
-      if (hits >= reach * 0.9 && reverse <= reach * 0.15 && separated >= reach * 0.32) {
-        return { t: i / (path.length - 1), points: [points[i], {
-          x: (root.x + reach * dx) / width, y: (root.y + reach * dy) / height,
-        }] };
+/** Marks a traced canonical line into the exclusivity mask so later lines avoid double-tracing it. */
+function markClaimedLine(claimedMask: Float32Array, width: number, height: number, pts: Pt[], radius = 6) {
+  const r2 = radius * radius;
+  for (const p of pts) {
+    const cx = Math.round(p.x);
+    const cy = Math.round(p.y);
+    for (let dy = -radius; dy <= radius; dy++) {
+      const py = cy + dy;
+      if (py < 0 || py >= height) continue;
+      for (let dx = -radius; dx <= radius; dx++) {
+        const px = cx + dx;
+        if (px < 0 || px >= width) continue;
+        const d2 = dx * dx + dy * dy;
+        if (d2 <= r2) {
+          const d = Math.sqrt(d2);
+          const w = d <= 2 ? 1.0 : clamp(1 - (d - 2) / (radius - 1), 0, 1);
+          const idx = py * width + px;
+          if (w > claimedMask[idx]) claimedMask[idx] = w;
+        }
       }
     }
   }
 }
 
 /**
- * Generates an anatomical guide curve inside the detected palm box.
- * Mirroring automatically adapts for left vs. right palm orientation.
+ * Orientation-verified fork detector operating in canonical 256x256 palm space.
+ * Looks for a short second arm separating from the distal part of a fold, verifying:
+ * 1. Exactly one incoming ridge behind the split (rejects crossings!)
+ * 2. Continuous ridge support AND tangent alignment along the candidate branch
+ * 3. No continuation on the opposite side of the branch
+ * 4. Clear gap between the main arm and the diverging branch
  */
-function sampleQuadratic(
-  p0: { x: number; y: number },
-  p1: { x: number; y: number },
-  p2: { x: number; y: number },
-  steps: number
-): Array<{ x: number; y: number }> {
-  const out: Array<{ x: number; y: number }> = [];
+function findForkCanonical(
+  canonPath: Pt[],
+  prep: PreprocessedPalm,
+  canonToNormImg: (p: Pt) => NormalizedPoint
+): { t: number; points: NormalizedPoint[] } | undefined {
+  const { valleyMap, tangentX, tangentY, width, height } = prep;
+  const reach = Math.max(12, Math.round(width * 0.08)); // ~10% of canonical palm core
+
+  const sampleValley = (x: number, y: number) => {
+    const px = Math.round(x);
+    const py = Math.round(y);
+    return px >= 0 && py >= 0 && px < width && py < height ? valleyMap[py * width + px] : 0;
+  };
+  const sampleAligned = (x: number, y: number, dx: number, dy: number) => {
+    const px = Math.round(x);
+    const py = Math.round(y);
+    if (px < 0 || py < 0 || px >= width || py >= height) return 0;
+    const idx = py * width + px;
+    const v = valleyMap[idx];
+    if (v <= 0) return 0;
+    const align = Math.abs(tangentX[idx] * dx + tangentY[idx] * dy);
+    return v * (0.3 + 0.7 * align);
+  };
+
+  for (let i = Math.ceil(canonPath.length * 0.52); i < canonPath.length - 3; i++) {
+    const root = canonPath[i];
+    let j = i + 1;
+    while (j < canonPath.length && dist2(root, canonPath[j]) < reach) j++;
+    if (j === canonPath.length) break;
+
+    const tangent = Math.atan2(canonPath[j].y - root.y, canonPath[j].x - root.x);
+
+    // Count separated incoming ridge runs on a semicircle behind the junction
+    let incoming = 0;
+    let onRidge = false;
+    const backRadius = reach * 0.7;
+    for (let deg = 95; deg <= 265; deg += 3) {
+      const a = tangent + (deg * Math.PI) / 180;
+      const hit =
+        sampleValley(root.x + backRadius * Math.cos(a), root.y + backRadius * Math.sin(a)) >= 0.2;
+      if (hit && !onRidge) incoming++;
+      onRidge = hit;
+    }
+    if (incoming !== 1) continue;
+
+    for (const degrees of [-55, -42, -32, -24, 24, 32, 42, 55]) {
+      const angle = tangent + (degrees * Math.PI) / 180;
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      let hits = 0;
+      let reverse = 0;
+      let separated = 0;
+
+      for (let d = 1; d <= reach; d++) {
+        const x = root.x + d * dx;
+        const y = root.y + d * dy;
+        if (sampleAligned(x, y, dx, dy) >= 0.2) hits++;
+        if (d < reach / 2) continue;
+        if (sampleValley(root.x - d * dx, root.y - d * dy) >= 0.18) reverse++;
+        const main = canonPath[i + Math.round(((j - i) * d) / reach)];
+        if (
+          sampleValley(main.x, main.y) >= 0.17 &&
+          sampleValley((main.x + x) / 2, (main.y + y) / 2) < 0.14
+        ) {
+          separated++;
+        }
+      }
+
+      if (hits >= reach * 0.82 && reverse <= reach * 0.15 && separated >= reach * 0.3) {
+        const tip: Pt = { x: root.x + reach * dx, y: root.y + reach * dy };
+        return {
+          t: i / (canonPath.length - 1),
+          points: [canonToNormImg(root), canonToNormImg(tip)],
+        };
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Generates an anatomical guide curve in canonical palm coordinates.
+ */
+function sampleQuadratic(p0: Pt, p1: Pt, p2: Pt, steps: number): Pt[] {
+  const out: Pt[] = [];
   for (let i = 0; i < steps; i++) {
     const t = i / (steps - 1);
     const mt = 1 - t;
@@ -567,16 +641,6 @@ function sampleQuadratic(
   }
   return out;
 }
-
-interface Pt {
-  x: number;
-  y: number;
-}
-
-const sub2 = (a: Pt, b: Pt): Pt => ({ x: a.x - b.x, y: a.y - b.y });
-const add2 = (a: Pt, b: Pt): Pt => ({ x: a.x + b.x, y: a.y + b.y });
-const mul2 = (a: Pt, k: number): Pt => ({ x: a.x * k, y: a.y * k });
-const dist2 = (a: Pt, b: Pt): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 function toPixels(landmarks: NormalizedPoint[], width: number, height: number): Pt[] {
   return landmarks.map((p) => ({ x: p.x * width, y: p.y * height }));
@@ -629,7 +693,6 @@ export function palmQuadFromLandmarks(
   const thumbTop = sub2(p[5], mul2(across, 0.12));
   const pinkyTop = add2(p[17], mul2(across, 0.14));
   const top = sub2(pinkyTop, thumbTop);
-  // The wrist landmark sits roughly in the middle of the palm's lower edge.
   const pinkyBottom = add2(p[0], mul2(top, 0.5));
   const thumbBottom = sub2(p[0], mul2(top, 0.5));
   return [thumbTop, pinkyTop, pinkyBottom, thumbBottom];
@@ -652,7 +715,6 @@ export function analyzePalmPixels(
 ): PalmFeatures {
   const { data, width, height } = buf;
   const n = width * height;
-  const gray = new Float32Array(n);
   const skinMask = new Uint8Array(n);
 
   let lumSum = 0;
@@ -661,9 +723,7 @@ export function analyzePalmPixels(
     const r = data[o];
     const g = data[o + 1];
     const b = data[o + 2];
-    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-    gray[i] = lum;
-    lumSum += lum;
+    lumSum += 0.299 * r + 0.587 * g + 0.114 * b;
     if (isSkinPixel(r, g, b)) skinMask[i] = 1;
   }
 
@@ -675,6 +735,7 @@ export function analyzePalmPixels(
   const geometry = hasHand ? handGeometry(landmarks!, width, height) : undefined;
   const detectedHandSide = hasHand ? handSideFromLandmarks(landmarks!, width, height) : undefined;
   const aspectRatio = geometry ? geometry.palmRatio : skinBox.aspectRatio;
+
   let box = skinBox.box;
   if (quad) {
     const xs = quad.map((q) => q.x);
@@ -688,52 +749,16 @@ export function analyzePalmPixels(
       y1: clamp(Math.ceil(Math.max(...ys)), y0 + 24, height),
     };
   }
+
   const palmSize = quad
     ? Math.min(dist2(quad[0], quad[1]), dist2(quad[0], quad[3]))
     : Math.min(box.x1 - box.x0, box.y1 - box.y0);
-  const creaseMap = buildCreaseMap(gray, width, height, palmSize, box);
 
-  // Compute crease density & perceptual hash inside the palm box
-  let creaseSum = 0;
-  let creaseStrong = 0;
-  let edgeSum = 0;
-  let boxPixels = 0;
-  let hash = 2166136261 >>> 0;
-
-  const stepX = Math.max(1, Math.floor((box.x1 - box.x0) / 16));
-  const stepY = Math.max(1, Math.floor((box.y1 - box.y0) / 16));
-
-  for (let y = box.y0; y < box.y1; y++) {
-    for (let x = box.x0; x < box.x1; x++) {
-      const idx = y * width + x;
-      const c = creaseMap[idx];
-      creaseSum += c;
-      if (c > 0.22) creaseStrong++;
-      if (x + 1 < width && y + 1 < height) {
-        edgeSum += Math.abs(gray[idx] - gray[idx + 1]) + Math.abs(gray[idx] - gray[idx + width]);
-      }
-      boxPixels++;
-
-      if ((x - box.x0) % stepX === 0 && (y - box.y0) % stepY === 0) {
-        const qLum = Math.floor(gray[idx] / 16);
-        const qCrease = Math.floor(c * 15);
-        hash ^= (qLum << 4) | qCrease;
-        hash = Math.imul(hash, 16777619) >>> 0;
-      }
-    }
-  }
-
-  const sharpness = boxPixels > 0 ? clamp(edgeSum / (boxPixels * 24), 0, 1) : 0.3;
-  const creaseDensity = boxPixels > 0 ? Math.round(clamp((creaseStrong / boxPixels) * 320, 18, 98)) : 50;
-  const bgCreaseMean = boxPixels > 0 ? creaseSum / boxPixels : 0.1;
-
-  // Map normalized palm-box coords (u, v) to pixel coords.
-  // For a right palm facing the camera, thumb is on the RIGHT (u ~ 1);
-  // for a left palm facing the camera, thumb is on the LEFT (u ~ 0).
-  // With landmarks, the palm quad already knows where the thumb is, at any rotation.
   const bw = box.x1 - box.x0;
   const bh = box.y1 - box.y0;
-  const mapPoint = (uThumbFromZero: number, v: number) => {
+
+  // Map palm-normalized (u: 0=thumb..1=pinky, v: 0=knuckles..1=wrist) -> source pixel coords
+  const palmToSource = (uThumbFromZero: number, v: number): Pt => {
     if (quad) return bilinear(quad, uThumbFromZero, v);
     const u = handSide === 'left' ? uThumbFromZero : 1 - uThumbFromZero;
     return {
@@ -742,15 +767,70 @@ export function analyzePalmPixels(
     };
   };
 
-  const band = clamp(Math.round(palmSize * 0.11), 6, 22);
+  const canonToNormImg = (p: Pt): NormalizedPoint => {
+    const { u, v } = canonToUv(p.x, p.y);
+    const src = palmToSource(u, v);
+    return {
+      x: clamp(src.x / width, 0, 1),
+      y: clamp(src.y / height, 0, 1),
+    };
+  };
 
-  // Define the 5 anatomical corridors (u=0 is thumb side, u=1 is pinky side)
+  // Stage 1: Warp palm ROI into canonical upright, scale-normalized 256x256 patch
+  const canonical = warpCanonicalPalm(buf, palmToSource, hasHand);
+
+  // Stage 2-5: Specular suppression -> Bilateral denoise -> Skin-masked Retinex -> CLAHE -> Multi-scale Hessian
+  const prep = preprocessPalmPatch(canonical.lum, canonical.mask, canonical.size, canonical.size);
+
+  // Compute crease density, sharpness & perceptual fingerprint inside the canonical palm core
+  const coreStart = Math.floor((CANON_PAD / (1 + 2 * CANON_PAD)) * CANON_SIZE);
+  const coreEnd = CANON_SIZE - coreStart;
+  const coreSpan = Math.max(1, coreEnd - coreStart);
+  const hashStep = Math.max(1, Math.floor(coreSpan / 16));
+
+  let creaseSum = 0;
+  let creaseStrong = 0;
+  let edgeSum = 0;
+  let corePixels = 0;
+  let hash = 2166136261 >>> 0;
+
+  for (let y = coreStart; y < coreEnd; y++) {
+    const row = y * CANON_SIZE;
+    for (let x = coreStart; x < coreEnd; x++) {
+      const idx = row + x;
+      const c = prep.valleyMap[idx];
+      creaseSum += c;
+      if (c > 0.22) creaseStrong++;
+      edgeSum +=
+        Math.abs(prep.denoised[idx] - prep.denoised[idx + 1]) +
+        Math.abs(prep.denoised[idx] - prep.denoised[idx + CANON_SIZE]);
+      corePixels++;
+
+      if ((x - coreStart) % hashStep === 0 && (y - coreStart) % hashStep === 0) {
+        const qLum = Math.floor(prep.denoised[idx] / 16);
+        const qCrease = Math.floor(c * 15);
+        hash ^= (qLum << 4) | qCrease;
+        hash = Math.imul(hash, 16777619) >>> 0;
+      }
+    }
+  }
+
+  const sharpness = corePixels > 0 ? clamp(edgeSum / (corePixels * 24), 0, 1) : 0.3;
+  const creaseDensity = corePixels > 0 ? Math.round(clamp((creaseStrong / corePixels) * 320, 18, 98)) : 50;
+  const bgCreaseMean = corePixels > 0 ? creaseSum / corePixels : 0.08;
+
+  // Stage 6: Orientation-aligned crease tracing in canonical space (primary lines first)
+  const canonPalmCore = coreSpan; // ~156px in 200x200 space
+  const band = clamp(Math.round(canonPalmCore * 0.135), 14, 24);
+  const claimedMask = new Float32Array(CANON_SIZE * CANON_SIZE);
+
   const specs: Array<{
     id: PalmLineId;
     p0: [number, number];
     p1: [number, number];
     p2: [number, number];
     bandScale: number;
+    allowSharedOrigin: boolean;
   }> = [
     {
       // Heart line: pinky side upper-third sweeping up toward index/middle finger
@@ -759,22 +839,25 @@ export function analyzePalmPixels(
       p1: [0.58, 0.28],
       p2: [0.22, 0.17],
       bandScale: 1.0,
+      allowSharedOrigin: false,
     },
     {
       // Head line: starts near index/thumb edge, runs across middle toward pinky side
       id: 'head',
-      p0: [0.16, 0.36],
-      p1: [0.52, 0.44],
-      p2: [0.88, 0.54],
-      bandScale: 1.0,
+      p0: [0.14, 0.35],
+      p1: [0.50, 0.44],
+      p2: [0.88, 0.56],
+      bandScale: 1.15,
+      allowSharedOrigin: true,
     },
     {
       // Life line: curves around the thumb mount down toward the wrist
       id: 'life',
-      p0: [0.16, 0.38],
-      p1: [0.42, 0.62],
-      p2: [0.34, 0.92],
-      bandScale: 1.15,
+      p0: [0.14, 0.36],
+      p1: [0.40, 0.62],
+      p2: [0.38, 0.92],
+      bandScale: 1.3,
+      allowSharedOrigin: true,
     },
     {
       // Fate line: rises vertically up the middle of the palm
@@ -783,52 +866,65 @@ export function analyzePalmPixels(
       p1: [0.54, 0.58],
       p2: [0.50, 0.26],
       bandScale: 1.05,
+      allowSharedOrigin: false,
     },
     {
-      // Bonus funny line: small crease on the outer Luna mount (pinky lower side)
+      // Outer Luna mount crease
       id: 'bonus',
       p0: [0.89, 0.64],
       p1: [0.76, 0.74],
       p2: [0.64, 0.82],
       bandScale: 0.85,
+      allowSharedOrigin: false,
     },
   ];
 
   const lines: DetectedLine[] = specs.flatMap((spec) => {
     if (palmSize < 32 || (!hasHand && skinCoverage < 0.16)) return [];
     const guide = sampleQuadratic(
-      mapPoint(spec.p0[0], spec.p0[1]),
-      mapPoint(spec.p1[0], spec.p1[1]),
-      mapPoint(spec.p2[0], spec.p2[1]),
-      clamp(Math.round(palmSize * 0.38), 24, 96)
+      uvToCanon(spec.p0[0], spec.p0[1]),
+      uvToCanon(spec.p1[0], spec.p1[1]),
+      uvToCanon(spec.p2[0], spec.p2[1]),
+      60
     );
     const traced = traceGuidedCrease(
-      creaseMap,
-      width,
-      height,
+      prep,
       guide,
-      Math.max(5, Math.round(band * spec.bandScale)),
-      0.018
+      Math.max(8, Math.round(band * spec.bandScale)),
+      0.028,
+      claimedMask,
+      spec.allowSharedOrigin
     );
 
-    if (!traced || traced.activeRatio < 0.82 || traced.meanStrength < Math.max(0.25, bgCreaseMean * 2.5)) return [];
+    if (!traced || traced.activeRatio < 0.72 || traced.meanStrength < Math.max(0.20, bgCreaseMean * 2.1)) {
+      return [];
+    }
+
+    // Reserve pixels of this line so later lines don't re-trace the exact same fold
+    markClaimedLine(claimedMask, CANON_SIZE, CANON_SIZE, traced.canonPoints, 6);
+
+    const normPoints = traced.canonPoints.map(canonToNormImg);
     let length = 0;
-    for (let i = 1; i < traced.points.length; i++) {
-      const a = traced.points[i - 1];
-      const b = traced.points[i];
+    for (let i = 1; i < normPoints.length; i++) {
+      const a = normPoints[i - 1];
+      const b = normPoints[i];
       length += Math.hypot((b.x - a.x) * width, (b.y - a.y) * height);
     }
-    const confidence = traced.activeRatio * traced.meanStrength;
-    const depthScore = Math.round(traced.meanStrength * 100);
+
+    const confidence = clamp(traced.activeRatio * traced.meanStrength, 0, 1);
+    const depthScore = Math.round(clamp(traced.meanStrength, 0, 1) * 100);
     const lengthScore = Math.round(clamp(length / palmSize, 0, 1) * 100);
-    const curvatureScore = Math.round(traced.curvature * 100);
+    const curvatureScore = Math.round(clamp(traced.curvature, 0, 1) * 100);
+
     return {
-      fork: hasHand && (spec.id === 'heart' || spec.id === 'head')
-        ? findFork(traced.points, creaseMap, width, height, palmSize) : undefined,
+      fork:
+        hasHand && (spec.id === 'heart' || spec.id === 'head')
+          ? findForkCanonical(traced.canonPoints, prep, canonToNormImg)
+          : undefined,
       id: spec.id,
       name: LINE_META[spec.id].name,
       color: LINE_META[spec.id].color,
-      points: traced.points,
+      points: normPoints,
       lengthScore,
       curvatureScore,
       depthScore,
@@ -837,8 +933,6 @@ export function analyzePalmPixels(
   });
 
   // Classical element: palm shape (long vs. square) and finger length.
-  // Feuer = long palm + short fingers, Wasser = long palm + long fingers,
-  // Erde = square palm + short fingers, Luft = square palm + long fingers.
   let element: PalmElement;
   if (geometry) {
     const longPalm = geometry.palmRatio >= 1.3;
