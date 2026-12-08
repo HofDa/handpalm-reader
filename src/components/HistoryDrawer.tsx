@@ -26,7 +26,7 @@ export function HistoryDrawer({
         <div className="drawer-header">
           <div className="drawer-title">
             <Clock size={18} />
-            <h3>Dein Hand-Archiv</h3>
+            <h3>Das Buch der gelesenen Hände</h3>
           </div>
           <button type="button" className="icon-close-btn" onClick={onClose} aria-label="Schließen">
             <X size={20} />
@@ -35,8 +35,8 @@ export function HistoryDrawer({
 
         {items.length === 0 ? (
           <div className="drawer-empty">
-            <p>Noch keine Hände gescannt!</p>
-            <span>Scanne deine linke oder rechte Hand – deine Auswertungen landen automatisch hier.</span>
+            <p>Noch keine Hand wurde gelesen.</p>
+            <span>Reiche der Alten deine Hand – jede Deutung wird hier für dich aufbewahrt.</span>
           </div>
         ) : (
           <>

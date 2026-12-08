@@ -13,8 +13,8 @@ export interface DemoHandPreset {
 export const DEMO_HAND_PRESETS: DemoHandPreset[] = [
   {
     id: 'mondlicht',
-    label: 'Die Freigeist-Hand',
-    subtitle: 'Denkt um Ecken, die es noch gar nicht gibt',
+    label: 'Die Hand der Träumerin',
+    subtitle: 'Geschwungene Kopflinie zum Mondberg',
     skinBase: '#e3b494',
     skinShadow: '#c78f6c',
     creaseColor: '#7a4932',
@@ -22,8 +22,8 @@ export const DEMO_HAND_PRESETS: DemoHandPreset[] = [
   },
   {
     id: 'herz',
-    label: 'Die Herzblut-Hand',
-    subtitle: 'Weint bei Otter-Dokus, steht dazu',
+    label: 'Die Hand der Liebenden',
+    subtitle: 'Tiefe Herzlinie, Zeichen der Venus',
     skinBase: '#d49d79',
     skinShadow: '#b47855',
     creaseColor: '#693c26',
@@ -31,8 +31,8 @@ export const DEMO_HAND_PRESETS: DemoHandPreset[] = [
   },
   {
     id: 'glueck',
-    label: 'Das goldene Händchen',
-    subtitle: 'Vom Schicksal mit Glitzer beklebt',
+    label: 'Die gezeichnete Hand',
+    subtitle: 'Schicksalslinie & Mal der Seherin',
     skinBase: '#c68863',
     skinShadow: '#9e6543',
     creaseColor: '#562f1c',

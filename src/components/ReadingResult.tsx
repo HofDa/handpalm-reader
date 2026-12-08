@@ -75,7 +75,7 @@ export function ReadingResult({
     <div className="result-layout">
       {/* Live Humor Mode Switcher */}
       <div className="result-mode-bar">
-        <span className="mode-label">Stimme des Orakels:</span>
+        <span className="mode-label">Die Wahrsagerin spricht als:</span>
         <div className="humor-pills">
           {HUMOR_MODES.map((m) => (
             <button
@@ -117,8 +117,8 @@ export function ReadingResult({
       {/* Interactive Hand Map + Line Spotlight */}
       <section className="panel-card">
         <div className="section-head">
-          <h3>Deine erkannten Handlinien</h3>
-          <span className="section-hint">Tippe auf eine Linie, um zwischen den Falten zu lesen</span>
+          <h3>Was deine Linien verraten</h3>
+          <span className="section-hint">Berühre eine Linie, und die Alte liest sie dir</span>
         </div>
 
         <div className="lines-split">
@@ -196,8 +196,8 @@ export function ReadingResult({
       {/* Hilarious Stats */}
       <section className="panel-card">
         <div className="section-head">
-          <h3>Amtlich vermessene Spezialbegabungen</h3>
-          <span className="section-hint">Aus Linienlänge, Schwung und Bauchgefühl gelesen</span>
+          <h3>Deine verborgenen Gaben</h3>
+          <span className="section-hint">Gelesen aus Tiefe, Länge und Schwung der Linien</span>
         </div>
 
         <div className="stats-list">
@@ -221,7 +221,7 @@ export function ReadingResult({
       {/* 48h Forecast & Fun Extras */}
       <section className="panel-card forecast-card">
         <div className="section-head">
-          <h3>🔮 Prognose für die nächsten 48 Stunden</h3>
+          <h3>🔮 Was die nächsten zwei Nächte bringen</h3>
         </div>
         <p className="forecast-text">{reading.forecast48h}</p>
 
@@ -231,7 +231,7 @@ export function ReadingResult({
               <Compass size={18} />
             </div>
             <div>
-              <small>Kleines Omen</small>
+              <small>Achte auf dieses Zeichen</small>
               <strong>{reading.luckySnack}</strong>
             </div>
           </div>
@@ -241,7 +241,7 @@ export function ReadingResult({
               <Hash size={18} />
             </div>
             <div>
-              <small>Glückszahl</small>
+              <small>Deine Schicksalszahl</small>
               <strong>{reading.luckyNumber}</strong>
             </div>
           </div>
@@ -251,7 +251,7 @@ export function ReadingResult({
               <AlertTriangle size={18} />
             </div>
             <div>
-              <small>Rat des Tages</small>
+              <small>Die Warnung der Alten</small>
               <strong>{reading.dailyWarning}</strong>
             </div>
           </div>

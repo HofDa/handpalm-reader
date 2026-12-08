@@ -55,7 +55,7 @@ export function App() {
       setStage('result');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch {
-      setErrorMsg('Upsi – dieses Bild hat das Orakel kurz verwirrt. Bitte probiere es nochmal!');
+      setErrorMsg('Die Linien bleiben verschleiert, Kind. Zeig mir deine Hand noch einmal.');
       setStage('scan');
     }
   };

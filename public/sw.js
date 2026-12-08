@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aurelia-noctis-v3';
+const CACHE_NAME = 'aurelia-noctis-v4';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

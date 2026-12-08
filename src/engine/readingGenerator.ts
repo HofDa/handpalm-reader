@@ -19,32 +19,31 @@ export const HUMOR_MODES: Array<{
     id: 'witzig',
     label: 'Mondschein',
     emoji: '🌙',
-    tagline: 'Absurd, verspielt & voller Wortwitz',
+    tagline: 'Sanfte Weissagung im Silberlicht',
   },
   {
     id: 'drama',
     label: 'Hohepriesterin',
     emoji: '🔮',
-    tagline: 'Pompös-prophetisch mit Augenrollen',
+    tagline: 'Feierliche Prophezeiung aus alter Zeit',
   },
   {
     id: 'roast',
     label: 'Schattenspiegel',
-    emoji: '🔥',
-    tagline: 'Frech, entlarvend & liebevoll gemein',
+    emoji: '🕯️',
+    tagline: 'Dunkle Wahrheiten hinter dem Glas',
   },
 ];
 
 export const SCAN_MESSAGES: string[] = [
-  'Zähle die Linien. Und gleich nochmal – eine ist weggelaufen…',
-  'Frage den Daumen, ob er drückt…',
-  'Lasse die Lebenslinie kurz ins Röhrchen pusten…',
-  'Entstaube das dritte Auge – es war im Urlaub…',
-  'Bitte die Kopflinie, mal kurz den Kopf auszuschalten…',
-  'Übersetze aus dem Handschriftlichen ins Handgreifliche…',
-  'Prüfe, ob alles Hand und Fuß hat. Der Fuß wird nachgereicht…',
-  'Verhandle mit der Schicksalslinie über ein Exklusiv-Interview…',
-  'Kläre mit dem kleinen Finger, wer hier wem was reicht…',
+  'Die Alte zündet die Kerzen an…',
+  'Halt still, Kind. Ganz still…',
+  'Aurelia Noctis beugt sich über deine Hand…',
+  'Mmh … ja … ich sehe etwas…',
+  'Die Linien beginnen zu sprechen…',
+  'Der Schleier wird dünner…',
+  'Ah. Das habe ich lange nicht gesehen…',
+  'Die Karten bestätigen, was die Hand sagt…',
 ];
 
 function createRng(seed: number) {
@@ -67,27 +66,26 @@ function clampNumber(v: number, min: number, max: number): number {
 
 const ARCHETYPES: Record<HumorMode, Array<{ title: string; badge: string }>> = {
   witzig: [
-    { title: 'Der Daumen, nach dem sich alle richten', badge: 'Faustregel-Erfindung' },
-    { title: 'Hat den Dreh raus – weiß nur nicht mehr, wo', badge: 'Schraubenlocker' },
-    { title: 'Ein Händchen für alles, zwei für den Rest', badge: 'Vierhändig begabt' },
-    { title: 'Kleiner Finger, sehr große Pläne', badge: 'Fingerzeig des Kosmos' },
-    { title: 'Wer dir den kleinen Finger reicht, kriegt ein Gedicht', badge: 'Reimgefahr' },
-    { title: 'Eine Hand wäscht die andere – deine nebenbei noch Socken', badge: 'Multitasking-Siegel' },
-    { title: 'Handfest im Kopf, luftig in der Hosentasche', badge: 'Krümel-Kompetenz' },
+    { title: 'Die Wandelnde zwischen Licht und Schatten', badge: 'Zeichen des Zwielichts' },
+    { title: 'Hüterin des stillen Feuers', badge: 'Siegel der Glut' },
+    { title: 'Kind des abnehmenden Mondes', badge: 'Silberne Sichel' },
+    { title: 'Die Seele mit dem offenen Tor', badge: 'Zeichen der Schwelle' },
+    { title: 'Trägerin der leisen Gabe', badge: 'Verborgener Stern' },
+    { title: 'Die Suchende am Kreuzweg', badge: 'Zeichen der Wegscheide' },
   ],
   drama: [
-    { title: 'Erwähltes Wesen des Siebten Knöchels', badge: 'Knöchel-Orden' },
-    { title: 'Die Prophezeiung, die man im Archiv verlegt hatte', badge: 'Endlich gefunden' },
-    { title: 'Hüter der heiligen Handcreme', badge: 'Geschmeidigkeits-Weihe' },
-    { title: 'Die Hand, vor der sich selbst Handschuhe verneigen', badge: 'Fingerkuppen-Krone' },
-    { title: 'Botschaft aus einer Zukunft mit besserem Wetter', badge: 'Sternen-Eilzustellung' },
+    { title: 'Erwählt vom Siebten Stern', badge: 'Hohes Omen' },
+    { title: 'Erbin der alten Prophezeiung', badge: 'Siegel der Ahnen' },
+    { title: 'Die Hand, die das Schicksal webt', badge: 'Goldener Faden' },
+    { title: 'Bewahrerin der vergessenen Namen', badge: 'Runen-Siegel' },
+    { title: 'Gezeichnet von den Gezeiten', badge: 'Mal des Meeres' },
   ],
   roast: [
-    { title: 'Mehr Daumen als Plan', badge: 'Daumen-Diagnose' },
-    { title: 'Hält das Heft in der Hand – leider verkehrt herum', badge: 'Leserichtung: kreativ' },
-    { title: 'Zwei linke Hände, aber beide mit Stil', badge: 'Linkshand ehrenhalber' },
-    { title: 'Fingerspitzengefühl, aber mit Fäustlingen', badge: 'Grobmotorik-Poesie' },
-    { title: 'Würde für dich die Hand ins Feuer legen. Mit Grillzange.', badge: 'Lauwarm-Loyal' },
+    { title: 'Die Seele mit dem doppelten Schatten', badge: 'Zeichen des Spiegels' },
+    { title: 'Wächterin der verschlossenen Kammer', badge: 'Eisernes Siegel' },
+    { title: 'Die Flamme, die nach innen brennt', badge: 'Mal der Asche' },
+    { title: 'Gefangen zwischen zwei Monden', badge: 'Zeichen der Zerrissenheit' },
+    { title: 'Die Unbeugsame im Sturm', badge: 'Dornenkrone' },
   ],
 };
 
@@ -97,78 +95,78 @@ const ELEMENT_COPY: Record<
 > = {
   feuer: {
     witzig: {
-      title: 'Feuer-Hand · Brennt für alles, auch für Unsinn',
-      desc: 'Du würdest für deine Leute die Hand ins Feuer legen – und vorher noch Marshmallows draufspießen. Deine Begeisterung ist hochansteckend: Ärzte raten zu Abstand, Freunde zu mehr davon. Rauchmelder grüßen dich mit Vornamen.',
+      title: 'Feuer-Hand · Die Glut im Verborgenen',
+      desc: 'In deiner Hand wohnt das Feuer. Es lodert nicht laut, doch es erlischt nie. Wo du hingehst, wird es wärmer – und wer dir nahekommt, trägt einen Funken davon mit sich fort.',
     },
     drama: {
-      title: 'ELEMENT FEUER · Die Glut der tausend Grillabende',
-      desc: 'Siehe, in dieser Hand lodert eine Flamme, so alt wie das erste Würstchen. Prometheus brachte den Menschen das Feuer – du bringst ihnen die gute Laune dazu. Und vergisst die Grillzange. Jedes Mal. Es steht geschrieben.',
+      title: 'ELEMENT FEUER · Das Zeichen des Salamanders',
+      desc: 'Die Alten lehrten, dass Hände wie die deine aus der ersten Flamme geformt wurden. Dein Wille schmiedet, wo andere zögern. Doch hüte dich: Was Feuer erschafft, kann Feuer auch verzehren.',
     },
     roast: {
-      title: 'Feuer-Hand · Heißblütig mit Wackelkontakt',
-      desc: 'Deine Zündschnur ist so kurz, dass man sie unter dem Mikroskop suchen muss. Dafür kühlst du genauso schnell wieder ab – wie ein Toaster mit Gefühlen, der sich hinterher für die Krümel entschuldigt.',
+      title: 'Feuer-Hand · Brand ohne Rauch',
+      desc: 'Hinter deiner Ruhe brennt etwas, das du selten zeigst. Du hast gelernt, die Flamme zu bändigen – doch manche Nacht fragt sie dich, wie lange noch.',
     },
   },
   wasser: {
     witzig: {
-      title: 'Wasser-Hand · Tiefgang mit Nichtschwimmerbecken',
-      desc: 'Stille Wasser sind tief – du bist ein ganzes Hallenbad, inklusive Wellenbad um halb vier. Du spürst Stimmungen, bevor sie den Raum betreten, und weinst bei Werbung für Bausparverträge. Das ist kein Makel, das ist ein hoher Wasserstand.',
+      title: 'Wasser-Hand · Die Stimme der Tiefe',
+      desc: 'Feine Linien wie Wellen auf einem nächtlichen See. Du fühlst, was ungesagt bleibt, und siehst, was andere übersehen. Deine Träume tragen Botschaften – schreibe sie auf, bevor das Morgenlicht sie fortnimmt.',
     },
     drama: {
-      title: 'ELEMENT WASSER · Gezeiten der Empfindsamkeit',
-      desc: 'Der Mond zieht an den Meeren – und an dir, meist gegen 23 Uhr, wenn du über ein Gespräch von vor sechs Jahren nachdenkst. Deine Intuition ist ein Tiefseefisch: selten gesehen, aber er leuchtet.',
+      title: 'ELEMENT WASSER · Das Zeichen der Undine',
+      desc: 'Der Mond regiert die Gezeiten – und er regiert auch dich. Deine Intuition reicht tiefer als jedes Wissen. Was du in der Stille spürst, ist wahrer als jedes Wort, das zu dir gesprochen wird.',
     },
     roast: {
-      title: 'Wasser-Hand · Nah am Wasser gebaut, mit Bootssteg',
-      desc: 'Du merkst dir jede kleine Kränkung so sorgfältig wie andere Leute Geburtstage. Zum Ausgleich verzeihst du wie ein Ozean: langsam, gründlich und mit gelegentlichem Treibgut am Strand.',
+      title: 'Wasser-Hand · Stille über dunklem Grund',
+      desc: 'Deine Oberfläche ist glatt, doch darunter ziehen Strömungen, die niemand kennt. Du bewahrst Erinnerungen wie Steine am Grund eines Brunnens – keiner davon ist vergessen.',
     },
   },
   luft: {
     witzig: {
-      title: 'Luft-Hand · Luftschlösser mit Baugenehmigung',
-      desc: 'Du baust Luftschlösser – aber mit Statik, Fluchtwegen und Wintergarten. Deine Gedanken fliegen so hoch, dass sie Vielfliegermeilen sammeln, und landen trotzdem pünktlich. Meistens. Manchmal auf dem Nachbarflughafen.',
+      title: 'Luft-Hand · Der Atem der Gedanken',
+      desc: 'Lange Finger, ein bewegter Geist. Deine Gedanken ziehen wie Vögel über weite Himmel. Du bist dort zu Hause, wo Fragen gestellt werden, auf die es noch keine Antwort gibt.',
     },
     drama: {
-      title: 'ELEMENT LUFT · Der Atem der Gedankenvögel',
-      desc: 'Aus dieser Hand steigen Ideen auf wie Spatzen aus einer Hecke: zahlreich, laut und in alle Himmelsrichtungen. Fange die eine, die golden glänzt. Die anderen tun nur so – es sind lackierte Tauben.',
+      title: 'ELEMENT LUFT · Das Zeichen der Sylphe',
+      desc: 'Der Wind trägt dir Worte zu, die anderen verborgen bleiben. Dein Verstand ist eine Feder und eine Klinge zugleich. Wohin der Wind dich weht, dort wartet eine Wahrheit auf dich.',
     },
     roast: {
-      title: 'Luft-Hand · Viel Wind um viele Sachen',
-      desc: 'Du hast so viele Ideen, dass du eine Abstellkammer für halbfertige Pläne bräuchtest – und eine zweite für die Pläne zur Abstellkammer. Heiße Luft produzierst du nie. Höchstens lauwarme, aber mit Anspruch.',
+      title: 'Luft-Hand · Der rastlose Wind',
+      desc: 'Dein Geist kommt selten zur Ruhe. Du suchst das Nächste, bevor das Jetzt vollendet ist. Lerne, still zu stehen – denn manches zeigt sich nur dem, der wartet.',
     },
   },
   erde: {
     witzig: {
-      title: 'Erde-Hand · Hat Hand, Fuß und Gartenzwerg',
-      desc: 'Du bist so geerdet, dass Kompassnadeln sich an dir orientieren. Wenn um dich herum alles Kopf steht, stehst du – auf beiden Füßen, mit belegtem Brot. Eichen halten dich für eine Kollegin oder einen Kollegen und nicken dir zu.',
+      title: 'Erde-Hand · Die Kraft der Wurzeln',
+      desc: 'Kräftige Linien, ruhige Form. Du bist verwurzelt wie eine alte Eiche, die viele Stürme gesehen hat. Andere suchen Halt bei dir, oft ohne es zu wissen.',
     },
     drama: {
-      title: 'ELEMENT ERDE · Fels in der Brandung des Alltags',
-      desc: 'Einst fragten die Berge dich, wie man so ruhig bleibt. Du hast nur genickt. Seitdem schreiben die Berge ein Buch darüber. Es dauert. Sehr lange. Es sind eben Berge.',
+      title: 'ELEMENT ERDE · Das Zeichen des Gnomen',
+      desc: 'Die Erde hat dir Geduld geschenkt und die Gabe, Dinge wachsen zu lassen. Was du pflanzt, trägt Frucht – nicht heute, nicht morgen, aber zur rechten Zeit und reicher als erwartet.',
     },
     roast: {
-      title: 'Erde-Hand · Bodenständig bis zur Bodenhaftung',
-      desc: 'Du bist so schwer aus der Ruhe zu bringen, dass Erdbeben bei dir vorher einen Termin anfragen. Veränderung findest du großartig – solange sie in zwanzig Jahren stattfindet und schriftlich angekündigt wird.',
+      title: 'Erde-Hand · Der Stein, der nicht weicht',
+      desc: 'Deine Stärke ist deine Beständigkeit – und deine Fessel. Du hältst fest, auch wo Loslassen dich befreien würde. Der Fels fragt nicht, ob er bewegt werden möchte.',
     },
   },
 };
 
 const OPENING_QUIPS: Record<HumorMode, string[]> = {
   witzig: [
-    'Aurelia Noctis hat lange auf diese Hand geschaut. Dann hat sie die Brille geputzt und nochmal geschaut. Fazit: Hier hat jemand das Leben fest im Griff – nur nicht immer an der Stelle, die dafür vorgesehen ist.',
-    'Die gute Nachricht: Deine Hand ist voller Linien. Die bessere: Keine davon ist ein Kassenbon. Das spricht für einen Charakter, der sich nicht festhalten lässt – außer beim Händchenhalten.',
-    'Was hier auf der Hand liegt, ist erstaunlich viel: Talent, Eigensinn und ein Krümel. Den Krümel deuten wir selbstverständlich als Zeichen.',
-    'Deine Handfläche liest sich wie ein Krimi, in dem der Gärtner unschuldig ist und die Topfpflanze alles geplant hat. Verschlungen, spannend, leicht feucht.',
+    'Komm näher, mein Kind, setz dich zu mir ans Licht. Ja … so. Halt still. Die alte Aurelia hat schon viele Hände gesehen, aber deine – deine erzählt von einem Weg, der noch lange nicht zu Ende gegangen ist.',
+    'Gib mir deine Hand, Kind. Nicht so zaghaft. Ah … ich spüre es schon. Da ist eine Tür in deinem Leben, die bald aufgeht. Du ahnst es selbst, nicht wahr?',
+    'Ich habe es gewusst, als du zur Tür hereinkamst. Deine Hand flüstert, mein Kind – und wer flüstert, hat etwas Wichtiges zu sagen. Hör gut zu, was die Alte dir liest.',
+    'Mmh. Lass mich sehen … Die Linien sind wie Wege auf einer alten Karte. Manche verblasst, manche leuchten. Und einer, Kind, einer führt genau zu dem, was du suchst.',
   ],
   drama: [
-    'HALT! Die Kristallkugel ist beschlagen – denn deine Hand strahlt eine Wärme aus, wie sie nur Auserwählte und frisch gebügelte Bettwäsche besitzen.',
-    'Seit dreitausend Jahren lese ich Hände. Pharaonen, Bäcker, einen sehr verwirrten Postboten. Doch diese Hand … diese Hand hat etwas, das ich nur flüstern kann: Charakter. Und eine Schwiele.',
-    'Die Sterne haben getagt, die Planeten abgestimmt, Saturn hat sich enthalten. Das Ergebnis ist eindeutig: Du bist zu Großem bestimmt. Oder zu Mittelgroßem mit Meerblick.',
+    'Tritt ein, Fremde Seele, und schließe die Tür. Siehst du, wie die Kerze flackert? Es geht kein Wind. Du hast etwas mitgebracht, das älter ist als du selbst.',
+    'Sechzig Jahre lese ich nun in den Händen der Menschen, wie meine Mutter vor mir und ihre Mutter vor ihr. Selten, sehr selten sah ich ein Muster wie dieses. Die Sterne haben dich nicht vergessen.',
+    'Leg die Hand auf das Tuch, Handfläche nach oben. So. Und nun schweig, Kind, denn jetzt spricht nicht mehr die Alte – jetzt sprechen die Linien.',
   ],
   roast: [
-    'Hand aufs Herz – nein, die andere Hand, diese hier brauche ich noch. Also: Deine Linien sehen aus, als hätte das Schicksal beim Zeichnen telefoniert. Trotzdem ist was Schönes draus geworden.',
-    'Der Schattenspiegel hat deine Hand gesehen und kurz gelacht. Dann hat er sich entschuldigt, denn ehrlich gesagt: Die Hand ist ziemlich gut. Er hatte nur nicht damit gerechnet.',
-    'Deine Hand ist wie du: Auf den ersten Blick unauffällig, auf den zweiten verdächtig, auf den dritten eigentlich großartig. Der vierte Blick kostet extra.',
+    'Du willst die Wahrheit hören? Die ganze? Dann sieh mir in die Augen, Kind, nicht auf den Boden. Die Alte sagt dir nicht, was du hören willst. Sie sagt dir, was ist.',
+    'Ich sehe eine Hand, die viel getragen hat. Zu viel. Manches davon war nie das Deine, mein Kind. Es wird Zeit, es niederzulegen.',
+    'Schatten fallen nur dort, wo Licht ist, Kind. Deine Hand zeigt mir beides. Und die alte Aurelia verschweigt keines von beiden – dafür bin ich zu alt.',
   ],
 };
 
@@ -183,50 +181,50 @@ function buildLineReading(
 
   if (line.id === 'heart') {
     const subtitles: Record<HumorMode, string> = {
-      witzig: 'Herzklopfen, Herzschmerz & Herzhaftes',
-      drama: 'Der Purpurbogen der Leidenschaft',
-      roast: 'Gefühle, ungefiltert & mit Pfand',
+      witzig: 'Die Linie der Liebe und der Sehnsucht',
+      drama: 'Der Purpurbogen der Venus',
+      roast: 'Was das Herz verschweigt',
     };
     const texts: Record<HumorMode, Array<{ headline: string; summary: string }>> = {
       witzig: [
         {
-          headline: highCurve ? 'Ein Herz so groß wie eine Hüpfburg' : 'Herzlich, aber mit Türsteher',
+          headline: highCurve ? 'Ein Herz, das weit geöffnet ist' : 'Ein Herz, das sorgsam wählt',
           summary:
-            'Deine Herzlinie schwingt wie eine Hängematte zwischen zwei Palmen – entspannt, einladend und schwer wieder zu verlassen. Wer bei dir einzieht, zahlt keine Miete, muss aber deine Witze ertragen. Fairer Deal.',
+            'Sieh her, Kind: Deine Herzlinie schwingt sich empor zum Jupiterberg. Du liebst tief und treu, und wen du einmal in dein Herz geschlossen hast, den gibst du nicht mehr frei.',
         },
         {
-          headline: highDepth ? 'Liebe mit Tiefgang und Rettungsring' : 'Romantik im Energiesparmodus',
+          headline: highDepth ? 'Tiefe Wasser der Zuneigung' : 'Die leise Flamme',
           summary:
-            'Du liebst nicht oberflächlich, sondern mit Unterkellerung. Andere verschicken Herzchen – du verschickst ein Herz mit Gebrauchsanweisung, Garantieschein und dem Zettel „Pfleglich behandeln, beißt nur aus Zuneigung“.',
+            'Ich sehe es an der Tiefe der Linie: Deine Gefühle zeigen sich nicht laut, doch sie brennen beständig. Eine Begegnung aus der Vergangenheit hat Spuren hinterlassen – sie ist noch nicht abgeschlossen.',
         },
         {
-          headline: highLength ? 'Herzlinie in Überlänge – quasi der Director’s Cut' : 'Kurz, aber herzhaft',
+          headline: highLength ? 'Ein langer Bogen der Treue' : 'Das kurze, helle Licht',
           summary:
-            'Du verliebst dich in Lachen, in kluge Sätze und gelegentlich in sehr gutes Brot. Das Orakel urteilt nicht. Das Orakel hat selbst einmal ein Baguette zu lange angesehen.',
+            'Die Linie verrät eine Seele, die nach echter Verbindung sucht. Ich sehe, bald wird dir jemand begegnen, dessen Blick dir seltsam vertraut erscheint.',
         },
       ],
       drama: [
         {
-          headline: 'DAS HERZ, DAS ZWEIMAL KLOPFT',
+          headline: 'DAS ZEICHEN DER GEBUNDENEN SEELEN',
           summary:
-            'Einmal für die Liebe – und einmal, um zu fragen, ob jemand zu Hause ist. Wie ein purpurner Halbmond spannt sich deine Herzlinie. Dichter würden Sonette darüber schreiben, hätten sie nicht gerade selbst Liebeskummer.',
+            'Wie ein Halbmond spannt sich deine Herzlinie über die Hand. Die Alten nannten dies das Zeichen der gebundenen Seelen: Irgendwo existiert ein Mensch, dessen Schicksal mit deinem verflochten ist.',
         },
         {
-          headline: 'SIEHE, DIE HÄNGEBRÜCKE AMORS',
+          headline: 'DER SCHWUR DER VENUS',
           summary:
-            'Die Alten nannten diese Linie „Amors Hängebrücke“. Die Jungen nennen sie „kompliziert“. Du nennst sie gar nicht – du fühlst sie. Bevorzugt laut, mit Musik und einer sehr großen Decke.',
+            'Venus selbst hat diese Linie gezogen. Du wirst einmal lieben, wie es nur wenigen gegeben ist – mit ganzer Seele und ohne Furcht vor dem Preis.',
         },
       ],
       roast: [
         {
-          headline: highCurve ? 'Harte Schale, Schokoladenkern mit Füllung' : 'Gefühle? Nur nach Terminvereinbarung',
+          headline: highCurve ? 'Ein Herz hinter verschlossenen Toren' : 'Die Wunde, die noch nicht verheilt ist',
           summary:
-            'Du tust so cool, dass Pinguine dich um Rat fragen. Aber deine Herzlinie petzt: Du hast bei der Tierdoku geweint. Bei der Stelle mit dem Otter. Wir haben es alle gesehen.',
+            'Du hast gelernt, dein Herz zu schützen, Kind. Doch die Mauer, die dich bewahrt, hält auch fern, wonach du dich sehnst. Der Spiegel fragt: Wer hat den Schlüssel?',
         },
         {
-          headline: 'Verliebt sich schnell, gibt es langsam zu',
+          headline: 'Die Sehnsucht, die keinen Namen trägt',
           summary:
-            'Dein Herz ist ein Hotel mit strenger Rezeption: Wer einchecken will, wird dreimal von oben bis unten gemustert – und bekommt dann die Suite, Frühstück ans Bett und lebenslanges Wohnrecht.',
+            'Eine Unterbrechung in der Linie zeigt einen Abschied, der noch in dir nachhallt. Er hat dich nicht geschwächt – aber er hat dich verändert.',
         },
       ],
     };
@@ -238,7 +236,7 @@ function buildLineReading(
       color: line.color,
       headline: chosen.headline,
       summary: chosen.summary,
-      metricLabel: 'Kuscheltemperatur',
+      metricLabel: 'Kraft des Herzens',
       score: clampNumber(Math.round((line.depthScore + line.curvatureScore) / 2), 34, 98),
       points: line.points,
     };
@@ -246,50 +244,50 @@ function buildLineReading(
 
   if (line.id === 'head') {
     const subtitles: Record<HumorMode, string> = {
-      witzig: 'Geistesblitze & Gedankensprünge mit Anlauf',
-      drama: 'Der Silberfaden des Verstandes',
-      roast: 'Grübelzentrale mit Notausgang',
+      witzig: 'Die Linie des Geistes und der Weisheit',
+      drama: 'Der Silberfaden des Merkur',
+      roast: 'Die Gedanken, die nicht schlafen',
     };
     const texts: Record<HumorMode, Array<{ headline: string; summary: string }>> = {
       witzig: [
         {
-          headline: highCurve ? 'Denkt um die Ecke – und um die nächste gleich mit' : 'Geradeaus gedacht, quer gelacht',
+          headline: highCurve ? 'Ein Geist, der zum Mond hin strebt' : 'Der klare, gerade Pfad',
           summary:
-            'Deine Kopflinie schlägt einen Bogen wie ein Gedanke, der beim Bäcker beginnt und bei der Frage endet, ob Enten Knie haben. (Haben sie. Gern geschehen.)',
+            'Deine Kopflinie neigt sich dem Mondberg zu – ein Zeichen für Vorstellungskraft und innere Bilder. Deine besten Einsichten kommen in der Stunde zwischen Wachen und Träumen.',
         },
         {
-          headline: highLength ? 'Ein Kopf mit Anbau und Dachterrasse' : 'Kompakt, aber mit Turbo',
+          headline: highLength ? 'Ein Verstand von weiter Reichweite' : 'Die gebündelte Klarheit',
           summary:
-            'Du hast mehr Ideen im Kopf als eine Schublade Socken – und genau wie bei Socken findest du nie die passende zweite. Macht nichts: Deine Einzelstücke sind ohnehin die besten.',
+            'Du siehst Zusammenhänge, wo andere nur Zufall erkennen. Vertrau diesem Blick, Kind – eine Frage, die dich lange beschäftigt, steht kurz vor ihrer Antwort.',
         },
         {
-          headline: 'Kopf hoch – aber nicht zu hoch, da hängt eine Lampe',
+          headline: 'Die Weisheit der stillen Stunden',
           summary:
-            'Dein Verstand funktioniert wie ein Taschenmesser: Schraubenzieher, Korkenzieher, Pinzette – und diese eine Klinge, von der niemand weiß, wofür sie ist. Vermutlich für Pointen.',
+            'Dein Geist arbeitet leise und gründlich. Was du in der Einsamkeit erkennst, wird anderen eines Tages den Weg weisen.',
         },
       ],
       drama: [
         {
-          headline: 'DER GEIST, DER DURCH WÄNDE DENKT',
+          headline: 'DAS AUGE, DAS HINTER DEN SCHLEIER BLICKT',
           summary:
-            'Höre, sterbliches Wesen! Diese Linie trägt die Gabe der Erkenntnis. Du wirst Rätsel lösen, an denen Philosophen zerbrachen – zum Beispiel, wohin die ganzen Tupperdeckel verschwinden.',
+            'Merkur hat dir die Gabe der Erkenntnis verliehen. Du durchschaust, was verborgen werden soll. Nutze diese Gabe weise, denn nicht jede Wahrheit will zur gleichen Stunde gehört werden.',
         },
         {
-          headline: 'DIE KRONE DER GEDANKENGEWITTER',
+          headline: 'DIE LINIE DER ALTEN GELEHRTEN',
           summary:
-            'Unwetter ziehen durch deinen Kopf – keine Sorge, nur geistige. Blitz, Donner, Einfall. Wer neben dir steht, sollte einen Regenschirm für herabfallende Ideen bei sich tragen.',
+            'Diese Form der Kopflinie fand sich in den Händen von Sehern und Sternkundigen. Ein Wissen ruht in dir, das du noch nicht vollständig erschlossen hast.',
         },
       ],
       roast: [
         {
-          headline: 'Denkt so viel, dass der Kopf Überstunden einreicht',
+          headline: 'Der Geist, der keine Ruhe findet',
           summary:
-            'Du schläfst nachts erst ein, nachdem du noch einmal gründlich durchgegangen bist, was du vor Jahren auf einer Feier falsch gesagt hast. Deine Kopflinie empfiehlt: Ablage P. Für „Passiert“.',
+            'Ich sehe, deine Gedanken kreisen in der Nacht wie Motten um eine Flamme. Du suchst Gewissheit, wo es keine gibt. Der Spiegel rät: Lass die Frage ruhen, und die Antwort wird kommen.',
         },
         {
-          headline: 'Klug genug zum Zweifeln, zu klug zum Aufhören',
+          headline: 'Die Verzweigung am Ende der Linie',
           summary:
-            'Du wägst Entscheidungen so lange ab, dass die Waage inzwischen eine Kur beantragt hat. Tipp der Linie: Wirf eine Münze. Ärgert dich das Ergebnis, nimm das andere – dann weißt du, was du eigentlich wolltest.',
+            'Am Ende deiner Kopflinie teilt sich der Weg. Zwei Stimmen sprechen in dir, und beide glauben, recht zu haben. Nur eine von ihnen spricht aus Furcht.',
         },
       ],
     };
@@ -301,7 +299,7 @@ function buildLineReading(
       color: line.color,
       headline: chosen.headline,
       summary: chosen.summary,
-      metricLabel: 'Geistesblitz-Frequenz',
+      metricLabel: 'Klarheit des Geistes',
       score: clampNumber(Math.round((line.lengthScore + line.depthScore) / 2), 36, 99),
       points: line.points,
     };
@@ -309,50 +307,50 @@ function buildLineReading(
 
   if (line.id === 'life') {
     const subtitles: Record<HumorMode, string> = {
-      witzig: 'Lebenslust, Ausdauer & Nickerchen-Kompetenz',
-      drama: 'Der heilige Bogen des Daseins',
-      roast: 'Akkustand & Sofa-Gravitation',
+      witzig: 'Die Linie der Lebenskraft',
+      drama: 'Der heilige Bogen um den Venusberg',
+      roast: 'Die Spuren des Weges',
     };
     const texts: Record<HumorMode, Array<{ headline: string; summary: string }>> = {
       witzig: [
         {
-          headline: highDepth ? 'Lebt in vollen Zügen – mit Sitzplatzreservierung' : 'Lebenskunst im Schongang',
+          headline: highDepth ? 'Tiefe Wurzeln, starker Strom' : 'Ein stilles, beständiges Fließen',
           summary:
-            'Deine Lebenslinie schlingt sich so selbstbewusst um den Daumenballen, als hätte sie dort einen Zweitwohnsitz. Du nimmst das Leben, wie es kommt – und schickst es zurück, wenn die Soße fehlt.',
+            'Deine Lebenslinie umschließt den Venusberg in weitem Bogen. Sie spricht von Lebenskraft und von der Fähigkeit, nach jedem Winter neu zu erblühen.',
         },
         {
-          headline: highCurve ? 'Ein Lebensbogen wie eine Achterbahn – mit Fotopunkt' : 'Gerader Weg, beste Aussicht',
+          headline: highCurve ? 'Der weite Bogen der Wanderschaft' : 'Der Weg nahe der Heimat',
           summary:
-            'Langeweile ist bei dir nicht vorgesehen: Ein Einkauf wird zur Expedition, ein Spaziergang zur Saga in drei Bänden. Biografen werden sich um dich streiten – und sich dann versöhnen, weil du es so willst.',
+            'Ich sehe eine Reise in deinen Linien – nicht unbedingt in die Ferne, aber gewiss in ein neues Kapitel. Was du zurücklässt, wird dich nicht verfolgen.',
         },
         {
-          headline: 'Hundert Jahre, mindestens die Hälfte mit Snacks',
+          headline: 'Die Linie mit dem verborgenen Zeichen',
           summary:
-            'Die Linie ist lang, tief und hat ungefähr in der Mitte eine kleine Kerbe. Die Fachliteratur deutet sie als „großes Abenteuer“. Wir tippen auf „Mittagsschlaf von historischem Ausmaß“. Beides ist schön.',
+            'Da – siehst du die feine Kreuzung in der Mitte deiner Lebenslinie? Sie kündet von einer Wende, die du selbst herbeiführen wirst – zur rechten Zeit.',
         },
       ],
       drama: [
         {
-          headline: 'DIE LINIE, VOR DER SICH CHRONOS VERBEUGT',
+          headline: 'DER UNGEBROCHENE KREIS',
           summary:
-            'Der Gott der Zeit warf einen Blick auf deine Hand und drehte seine Sanduhr um – aus Respekt. Oder weil sie leer war. So oder so: Dir steht eine lange Reise bevor, und du bekommst den Fensterplatz.',
+            'Tief gräbt sich deine Lebenslinie in die Hand. Die Weisen nennen dies den ungebrochenen Kreis: Was dir genommen wird, kehrt in anderer Gestalt zu dir zurück.',
         },
         {
-          headline: 'DIE KRAFT DER SIEBEN FRÜHSTÜCKE',
+          headline: 'DAS ZEICHEN DER WIEDERGEBURT',
           summary:
-            'Aus dieser Linie spricht eine Lebensenergie, wie sie nur aus wahrhaft guten Mahlzeiten entsteht. Uralte Schriften nennen sie die „Brunch-Aura“. Wer dich am Sonntagmorgen stört, stört den Kosmos.',
+            'Eine zweite, feine Linie begleitet die erste wie ein Schatten. Eine schützende Kraft wacht über dich – vielleicht ein Mensch, vielleicht etwas Älteres.',
         },
       ],
       roast: [
         {
-          headline: 'Abenteuerlust mit eingebautem Heimweh',
+          headline: 'Ein Weg, der dich geprüft hat',
           summary:
-            'Du willst die Welt sehen – am liebsten in Dokumentationen, mit Decke und Tee. Deine Lebenslinie respektiert das: Auch ein Sofa ist ein Kontinent, wenn man es nur lange genug bereist.',
+            'Deine Lebenslinie trägt Narben, mein Kind – kleine Unterbrechungen, an denen das Schicksal dich auf die Probe stellte. Du hast jede bestanden, auch wenn du es nicht so empfunden hast.',
         },
         {
-          headline: 'Energiesparlampe mit Flutlicht-Momenten',
+          headline: 'Die Kraft, die du dir nicht zugestehst',
           summary:
-            'Achtzig Prozent der Zeit läufst du im Stromsparmodus, zwanzig Prozent bist du ein Feuerwerk. Das Orakel nennt das Effizienz. Deine Freunde nennen es „Wann kommst du endlich?“.',
+            'Du gibst mehr, als du empfängst, und hältst es für selbstverständlich. Der Spiegel zeigt: Deine Quelle ist tief, doch auch sie will gehütet werden.',
         },
       ],
     };
@@ -364,7 +362,7 @@ function buildLineReading(
       color: line.color,
       headline: chosen.headline,
       summary: chosen.summary,
-      metricLabel: 'Lebenslust in Hüpfburgen',
+      metricLabel: 'Lebenskraft',
       score: clampNumber(Math.round(line.lengthScore * 0.55 + line.depthScore * 0.45), 38, 98),
       points: line.points,
     };
@@ -372,50 +370,50 @@ function buildLineReading(
 
   if (line.id === 'fate') {
     const subtitles: Record<HumorMode, string> = {
-      witzig: 'Schicksal, Zufall & kosmische Paketzustellung',
-      drama: 'Der goldene Faden der Vorsehung',
-      roast: 'Lebensplan (Entwurf, Version 47)',
+      witzig: 'Die Linie der Bestimmung',
+      drama: 'Der goldene Faden des Saturn',
+      roast: 'Was dir vorherbestimmt ist',
     };
     const texts: Record<HumorMode, Array<{ headline: string; summary: string }>> = {
       witzig: [
         {
-          headline: highDepth ? 'Das Schicksal hat deine Nummer gespeichert' : 'Das Schicksal hat dich auf „Vielleicht“ gesetzt',
+          headline: highDepth ? 'Ein klar gezeichneter Pfad' : 'Ein Weg, der sich erst im Gehen zeigt',
           summary:
-            'Deine Schicksalslinie verläuft wie eine Paketsendung: Sie kommt an, aber über Umwege, die niemand nachvollziehen kann – und am Ende liegt das Glück beim Nachbarn. Klingeln lohnt sich.',
+            'Deine Schicksalslinie steigt zum Saturnberg empor. Du bist nicht ziellos, Kind, auch wenn es dir manchmal so scheint. Der Weg zeigt sich Schritt für Schritt.',
         },
         {
-          headline: highLength ? 'In Großbuchstaben vorherbestimmt' : 'Schicksal in Schönschrift, nur etwas klein',
+          headline: highLength ? 'Eine Bestimmung von großer Tragweite' : 'Die späte Blüte',
           summary:
-            'Das Universum hat einen Plan für dich. Leider hat es ihn auf eine Serviette gekritzelt, und die liegt irgendwo zwischen Neptun und deiner Jackentasche. Such zuerst in der Jackentasche. Neptun ist sehr weit.',
+            'Die Linie beginnt zart und gewinnt nach oben an Kraft. Was dir bestimmt ist, entfaltet sich nicht früh, sondern umso gewisser. Deine Zeit kommt noch.',
         },
         {
-          headline: 'Glück ist, wenn der Zufall Überstunden macht',
+          headline: 'Ein Zeichen der Fügung',
           summary:
-            'In der Mitte deiner Hand gabelt sich der Weg: Der eine führt zu Ruhm und Reichtum, der andere zu einem wirklich sehr guten Käse. Das Orakel weiß nicht, welcher besser ist. Das Orakel mag Käse.',
+            'Merk dir, was die Alte sagt: Eine Begegnung, die zufällig erscheinen wird, ist es nicht. Achte in den kommenden Tagen auf Namen, die sich wiederholen, und auf Wege, die sich kreuzen.',
         },
       ],
       drama: [
         {
-          headline: 'DIE GÖTTER WÜRFELN – UND DEINE SIND GEZINKT',
+          headline: 'DER FADEN DER NORNEN',
           summary:
-            'Golden glüht die Linie der Bestimmung! Die Schicksalsweberinnen haben deinen Lebensfaden gesponnen, kurz innegehalten und dann noch Glitzer draufgeklebt. Das kommt selten vor. Normalerweise nur bei Einhörnern.',
+            'Golden zieht sich die Linie der Bestimmung durch deine Hand. Die Schicksalsweberinnen haben deinen Faden mit besonderer Sorgfalt gesponnen – er reißt nicht, wo andere reißen.',
         },
         {
-          headline: 'DAS ORAKEL HAT GESPROCHEN – UND SICH VERSPROCHEN',
+          headline: 'DAS SIEGEL DES SATURN',
           summary:
-            'Groß wird dein Ruhm sein, weit dein Ruf, tief dein … Moment, die Linie macht hier eine Kurve. Sagen wir: groß, weit und tief beeindruckend. Das passt immer.',
+            'Saturn, der Hüter der Zeit, hat seine Hand auf deinen Weg gelegt. Prüfungen werden kommen, doch hinter jeder liegt ein Tor, das nur du durchschreiten kannst.',
         },
       ],
       roast: [
         {
-          headline: 'Improvisiert so gut, dass es wie Absicht aussieht',
+          headline: 'Ein Schicksal, gegen das du dich wehrst',
           summary:
-            'Deine Schicksalslinie ist kein Plan, sie ist eine Jazz-Session. Du triffst nicht jeden Ton, aber spielst so überzeugt, dass am Ende alle klatschen – auch die, die nicht wissen, warum.',
+            'Deine Schicksalslinie zeigt einen Bruch – eine Stelle, an der du einen anderen Weg gewählt hast als den vorgezeichneten. Der alte Pfad wartet noch auf dich.',
         },
         {
-          headline: 'Der Zufall ist dein Assistent – und er hat gekündigt',
+          headline: 'Die Last fremder Erwartungen',
           summary:
-            'Bisher bist du erstaunlich gut damit durchgekommen, alles auf den letzten Drücker zu erledigen. Der Zufall lässt ausrichten: Er braucht ab sofort mehr Vorlauf. Mindestens zwanzig Minuten.',
+            'Ein Teil deines Weges wurde von anderen gezeichnet. Der Spiegel zeigt dir, wo deine eigene Linie beginnt. Sie ist schwächer – aber sie gehört dir.',
         },
       ],
     };
@@ -427,58 +425,58 @@ function buildLineReading(
       color: line.color,
       headline: chosen.headline,
       summary: chosen.summary,
-      metricLabel: 'Kosmischer Rückenwind',
+      metricLabel: 'Kraft der Bestimmung',
       score: clampNumber(Math.round(line.depthScore * 0.5 + line.lengthScore * 0.5), 35, 97),
       points: line.points,
     };
   }
 
-  // 5th line: Mondberg-Falte (the oracle's secret absurd bonus)
+  // 5th line: Mondberg-Falte (the hidden sign of intuition)
   const bonusSubtitles: Record<HumorMode, string> = {
-    witzig: 'Die geheime Zugabe am Mondberg',
-    drama: 'Das verborgene Siegel des Mondberges',
-    roast: 'Eine Fußnote, die keiner bestellt hat',
+    witzig: 'Das verborgene Zeichen am Mondberg',
+    drama: 'Das Siegel der Seherin',
+    roast: 'Das Mal, das nur der Spiegel zeigt',
   };
   const bonusTexts: Record<HumorMode, Array<{ headline: string; summary: string }>> = {
     witzig: [
       {
-        headline: 'Die Falte der verlegten Gedanken',
+        headline: 'Die Linie der Träume',
         summary:
-          'Hier wohnen deine besten Ideen, wenn sie gerade nicht zu Hause sind. Sie kommen meistens zurück – kurz vor dem Einschlafen, ohne Schlüssel, und wollen ausgerechnet dann reden.',
+          'Diese feine Falte am Mondberg findet sich bei Menschen, deren Träume mehr bedeuten als Bilder der Nacht. Achte auf den Traum, der wiederkehrt.',
       },
       {
-        headline: 'Die Kerbe des heimlichen Talents',
+        headline: 'Das Zeichen der Ahnung',
         summary:
-          'Du hast ein verborgenes Talent, und diese Falte verrät es: Opernsingen, Origami oder das Erkennen von Hunden allein am Bellen. Die Linie ist an der Stelle leider etwas verschwommen. Probier alle drei.',
+          'Du spürst Dinge, bevor sie geschehen. Ein Gefühl, das du kürzlich beiseitegeschoben hast, war eine Warnung – oder eine Einladung.',
       },
       {
-        headline: 'Das Mal der unaufhaltsamen Wortspiele',
+        headline: 'Die Brücke zur anderen Seite',
         summary:
-          'Wer diese Falte trägt, kann nicht anders: Wortwitze fallen dir ein wie Äpfel vom Baum – ungefragt und direkt auf die Köpfe der anderen. Newton hätte sich gefreut. Dein Umfeld seufzt liebevoll.',
+          'Diese Linie verbindet das Sichtbare mit dem Unsichtbaren. Jemand, der nicht mehr unter uns ist, denkt noch an dich. Ich spüre es.',
       },
     ],
     drama: [
       {
-        headline: 'DAS SIEGEL DER MONDKATZE',
+        headline: 'DAS MAL DER SEHERIN',
         summary:
-          'Nur jede tausendste Hand trägt diese Falte. Sie bedeutet: In einem früheren Leben warst du eine Katze, die auf einem Mondstrahl schlief. Daher deine Liebe zu sonnigen Fensterbänken – und dein heiliges Recht, Dinge vom Tisch zu schubsen.',
+          'Nur wenige Hände tragen dieses Zeichen. Zu meiner Großmutter Zeiten hätte man dich in die Lehre geschickt. Die Gabe schläft in dir – doch sie schläft nicht tief.',
       },
       {
-        headline: 'DIE RUNE DES UNERKLÄRLICHEN',
+        headline: 'DIE RUNE DES MONDES',
         summary:
-          'Diese Falte widerspricht allen Lehrbüchern der Handlesekunst. Drei Gelehrte stritten über sie: Zwei wanderten aus, einer züchtet seitdem Alpakas. Sie bedeutet Großes. Vermutlich.',
+          'Der Mond hat dich bei deiner Geburt gezeichnet. In Vollmondnächten sind deine Sinne schärfer, deine Träume klarer, deine Worte wirkmächtiger.',
       },
     ],
     roast: [
       {
-        headline: 'Die Falte des „Ich mach das gleich“',
+        headline: 'Das Wissen, das du verdrängst',
         summary:
-          'Diese Linie entsteht, wenn man zu oft „gleich“ sagt. Wissenschaftlich betrachtet ist dein „gleich“ eine eigene Zeiteinheit irgendwo zwischen fünf Minuten und dem nächsten Schaltjahr.',
+          'Diese Falte zeigt eine Intuition, der du nicht traust. Du hast es gewusst, Kind – schon damals. Du wolltest es nur nicht glauben.',
       },
       {
-        headline: 'Die Kerbe der Kühlschrank-Philosophie',
+        headline: 'Die Stimme in der Stille',
         summary:
-          'Du öffnest den Kühlschrank, starrst hinein und erwartest Antworten auf die großen Fragen. Diese Falte sagt: Die Antworten sind nicht im Kühlschrank. Aber der Pudding. Und der ist auch eine Antwort.',
+          'Eine innere Stimme spricht zu dir, wenn alles still ist. Du übertönst sie mit Lärm und Pflichten. Der Spiegel sagt: Sie wird lauter werden.',
       },
     ],
   };
@@ -491,7 +489,7 @@ function buildLineReading(
     color: line.color,
     headline: chosenBonus.headline,
     summary: chosenBonus.summary,
-    metricLabel: 'Mondberg-Magie',
+    metricLabel: 'Zweites Gesicht',
     score: clampNumber(line.depthScore + 10, 40, 99),
     points: line.points,
   };
@@ -506,112 +504,111 @@ interface StatTemplate {
 
 const STAT_POOL: StatTemplate[] = [
   {
-    label: 'Überzeugungskraft gegenüber Gurken',
-    emoji: '🥒',
-    highComment: 'Gurken nennen dich „Chef“. Essiggurken salutieren.',
-    lowComment: 'Gurken bleiben skeptisch. Aber Gurken sind auch schwierig.',
+    label: 'Intuition',
+    emoji: '👁️',
+    highComment: 'Du siehst, was hinter den Dingen liegt.',
+    lowComment: 'Deine innere Stimme flüstert noch – lerne, ihr zu lauschen.',
   },
   {
-    label: 'Drücken an Türen mit „Ziehen“-Schild',
-    emoji: '🚪',
-    highComment: 'Du drückst mit solcher Überzeugung, dass die Tür sich umentscheidet.',
-    lowComment: 'Du ziehst tatsächlich. Die Tür ist sprachlos.',
+    label: 'Willenskraft',
+    emoji: '🗝️',
+    highComment: 'Was du dir vornimmst, beugt sich deinem Willen.',
+    lowComment: 'Deine Stärke liegt im Nachgeben, nicht im Brechen.',
   },
   {
-    label: 'Autorität bei Tauben',
-    emoji: '🕊️',
-    highComment: 'Tauben halten dich für eine Amtsperson. Nutze die Macht weise.',
-    lowComment: 'Tauben misstrauen dir. Das ehrt dich.',
+    label: 'Verbindung zum Mond',
+    emoji: '🌘',
+    highComment: 'Die Mondphasen wirken stark auf deine Stimmung und Träume.',
+    lowComment: 'Du stehst eher unter dem Einfluss der Sonne.',
   },
   {
-    label: 'Ideen am Schopf packen',
-    emoji: '💡',
-    highComment: 'Du packst Ideen am Schopf – sogar die mit Glatze.',
-    lowComment: 'Du lässt Ideen erst ausreden. Ausgesprochen höflich.',
+    label: 'Schutz der Ahnen',
+    emoji: '🕯️',
+    highComment: 'Eine alte Kraft wacht über deinen Weg.',
+    lowComment: 'Du gehst deinen Weg aus eigener Kraft.',
   },
   {
-    label: 'Daumendrück-Kapazität',
-    emoji: '👍',
-    highComment: 'Bis zu vierzehn Prüfungen gleichzeitig, inklusive Wetter.',
-    lowComment: 'Ein Daumen pro Anliegen. Ehrliches Handwerk.',
+    label: 'Gabe der Heilung',
+    emoji: '🌿',
+    highComment: 'In deiner Nähe finden andere Ruhe und Trost.',
+    lowComment: 'Deine Heilkraft wendet sich zuerst nach innen.',
   },
   {
-    label: 'Handlungsstränge pro Woche',
-    emoji: '🧶',
-    highComment: 'So viele, dass man daraus einen Pullover stricken könnte.',
-    lowComment: 'Ein einziger Strang, aber dafür sauber verknotet.',
+    label: 'Verborgene Leidenschaft',
+    emoji: '🔥',
+    highComment: 'Unter der Oberfläche brennt ein Feuer, das nur wenige kennen.',
+    lowComment: 'Deine Leidenschaft ist ein ruhiges, beständiges Glimmen.',
   },
   {
-    label: 'Talent, Butter streichzart zu denken',
-    emoji: '🧈',
-    highComment: 'Deine Butter ist weich, bevor sie den Kühlschrank verlässt.',
-    lowComment: 'Deine Butter bleibt hart. Wie deine Prinzipien.',
+    label: 'Empfänglichkeit für Zeichen',
+    emoji: '✶',
+    highComment: 'Das Universum spricht oft zu dir – du hörst es.',
+    lowComment: 'Die Zeichen sind da. Du musst nur genauer hinsehen.',
   },
   {
-    label: 'Glaubwürdigkeit bei Pferden',
-    emoji: '🐎',
-    highComment: 'Das Pferd nickt. Pferde nicken selten.',
-    lowComment: 'Das Pferd erbittet sich Bedenkzeit.',
+    label: 'Seelentiefe',
+    emoji: '🌊',
+    highComment: 'Deine Seele ist alt und hat schon viele Leben gesehen.',
+    lowComment: 'Deine Seele ist jung und neugierig auf die Welt.',
   },
 ];
 
 const OMEN_OBJECTS = [
-  'Eine Ente, die dich etwas zu lange ansieht',
-  'Ein Löffel, der falsch herum in der Schublade liegt',
-  'Ein einzelner Handschuh – er weiß Bescheid',
-  'Eine Socke, die aus der Waschmaschine zurückkehrt',
-  'Ein Brot mit verdächtig viel Selbstbewusstsein',
-  'Ein Kugelschreiber, der beim ersten Klick schreibt',
-  'Eine Wolke in Form deines Ellenbogens',
-  'Ein Radiergummi, der nach Ananas riecht',
-  'Ein Parkautomat, der Wechselgeld gibt',
+  'Eine schwarze Feder auf deinem Weg',
+  'Ein Schlüssel ohne Schloss',
+  'Eine Kerze, die von selbst erlischt',
+  'Ein Spiegel, der beschlägt',
+  'Ein Rabe, der dreimal ruft',
+  'Eine weiße Motte am Fenster',
+  'Ein Traum von Wasser',
+  'Eine Uhr, die stehen bleibt',
+  'Eine Münze mit dem Kopf nach unten',
 ];
 
 const DAILY_WARNINGS: Record<HumorMode, string[]> = {
   witzig: [
-    'Gib heute niemandem die Hand, der sie behalten will.',
-    'Leg heute nicht die Hand ins Feuer. Auch nicht für Toast.',
-    'Wenn dir heute jemand die Hand reicht: zurückgeben. Das ist keine Schenkung.',
-    'Trau heute keiner Gurke, die verdächtig gerade gewachsen ist.',
-    'Meide Menschen, die „Kurze Frage“ sagen und dabei einen Ordner tragen.',
+    'Gib nichts aus der Hand, was dir lieb ist, bevor der Mond wieder zunimmt. Hörst du, Kind?',
+    'Trau dem ersten Gefühl, nicht dem zweiten Gedanken. Das hat schon meine Großmutter gesagt.',
+    'Sprich kein Versprechen leichtfertig aus in diesen Tagen. Worte haben ein langes Gedächtnis.',
+    'Wenn dich ein Name zweimal erreicht, mein Kind – folge ihm.',
   ],
   drama: [
-    'HÜTE DICH vor dem dritten Teelöffel. Du weißt, welcher gemeint ist.',
-    'Eine Gestalt mit Hut wird dir eine Frage stellen. Die Antwort lautet „Mittwoch“. Frage nicht, warum.',
-    'Wandle heute nicht unter Leitern. Wandle auch nicht über Leitern. Lass Leitern ganz allgemein in Frieden.',
+    'Hüte dich vor dem, der dir zu schnell vertraut. Ich sage es nur einmal.',
+    'Öffne keine Tür, die dir verschlossen übergeben wird.',
+    'Bei Neumond triff keine Entscheidung, die nicht rückgängig zu machen ist.',
   ],
   roast: [
-    'Du wirst heute wieder „Bin gleich da“ schreiben, während du noch die zweite Socke suchst. Die Linien sehen alles.',
-    'Hör auf, Zimmerpflanzen zu fragen, wie es ihnen geht, wenn du sie nicht gießt.',
-    'Nimm heute nichts persönlich – schon gar nicht diese Deutung.',
+    'Was du vor dir selbst versteckst, Kind, wird ein anderer finden.',
+    'Kehr nicht zu dem zurück, was dich einmal verlassen hat. Die Alte weiß, wovon sie spricht.',
+    'Nicht jeder, der dir das Licht hält, will, dass du siehst.',
   ],
 };
 
 const FORECASTS_48H: Record<HumorMode, string[]> = {
   witzig: [
-    'In den nächsten 48 Stunden wirst du etwas suchen, das du gerade in der Hand hältst. Das Orakel empfiehlt: zuerst in der Hand nachsehen. Danach stehen alle Zeichen auf Durchbruch – vermutlich beim Öffnen eines widerspenstigen Glases.',
-    'Binnen zwei Tagen begegnet dir eine Gelegenheit, verkleidet als Unannehmlichkeit. Du erkennst sie an der falschen Nase. Greif zu – aber nicht an die Nase.',
-    'Die nächsten 48 Stunden bringen einen Geistesblitz unter der Dusche. Leg einen wasserfesten Stift bereit, sonst bleibt am Ende nur ein nasser Gedanke.',
-    'In spätestens 48 Stunden fragt dich jemand: „Kennst du das?“ Du wirst es kennen. Das wird euch verbinden – möglicherweise für immer, mindestens für drei Minuten.',
+    'Ich sehe einen Traum, Kind, in einer der nächsten zwei Nächte. Er zeigt dir, was du am Tag übersehen hast. Halt ihn fest, wenn du erwachst – bevor das Bild verblasst.',
+    'Da ist eine Nachricht unterwegs zu dir. Ich sehe sie deutlich. Sie kommt von einer Seite, mit der du nicht rechnest, und bringt Klarheit in eine alte Frage.',
+    'Etwas kehrt zurück, mein Kind. Oder jemand. Aus der Vergangenheit. Diesmal aber mit anderer Bedeutung – lass dich nicht täuschen vom vertrauten Gesicht.',
+    'Bevor der Mond zweimal aufgegangen ist, wirst du dich entscheiden müssen. Du kennst die Antwort längst, Kind. Hab nur den Mut, sie auszusprechen.',
   ],
   drama: [
-    'Wenn der Mond zweimal über dein Dach gezogen ist, wird sich ein Paket verspäten – doch siehe! Es wird das Paket eines anderen sein, und du wirst lächeln wie eine Sphinx mit Gratis-Versand.',
-    'Zwei Sonnenaufgänge noch, dann spricht eine Taube zu dir. Nicht mit Worten – mit Blicken. Verstehe sie. Und gib ihr nicht dein Brötchen, das ist eine Prüfung.',
+    'Hör mir gut zu: Ehe zwei Sonnen untergegangen sind, öffnet sich ein Tor, das lange verschlossen war. Geh nicht allein hindurch. Das ist alles, was ich sagen darf.',
+    'Die Sterne stehen günstig, Kind. In den nächsten Tagen spricht jemand ein Wort zu dir, das mehr bedeutet, als er selber ahnt. Bewahre es gut.',
   ],
   roast: [
-    'Prognose: In 48 Stunden fasst du einen Vorsatz. In 49 Stunden deutest du ihn elegant um. Das Orakel nennt das Flexibilität und schämt sich ein bisschen mit.',
-    'In den kommenden zwei Tagen winkst du jemandem zurück, der gar nicht dir gewinkt hat. Mach einfach weiter, als wäre es Absicht, und richte dabei die Frisur. Die Linien bestätigen: Das ist Souveränität.',
+    'Die Karten lügen nicht, und ich auch nicht: Eine Prüfung kommt in den nächsten Tagen. Sie erinnert dich an etwas, das du hinter dir glaubtest. Diesmal, Kind, antwortest du anders.',
+    'Zwei Nächte noch, dann fällt ein Schleier. Was du dann siehst, wird dich nicht überraschen. Es wird nur bestätigen, was du immer schon gewusst hast.',
   ],
 };
 
 const ORACLE_STAMPS: Record<HumorMode, string[]> = {
-  witzig: ['HANDVERLESEN', 'DAUMEN GEDRÜCKT', 'HANDFEST BEGLAUBIGT', 'KRÜMEL GEDEUTET'],
-  drama: ['VOM MOND GESIEGELT', 'DREIFACH GEKNÖCHELT', 'KOSMISCH NOTARIELL', 'SATURN ENTHÄLT SICH'],
-  roast: ['ERTAPPT', 'HANDZAHM? NIE.', 'DAUMEN RUNTER, HERZ HOCH', 'SCHONUNGSLOS EINGECREMT'],
+  witzig: ['IM MONDLICHT GELESEN', 'SILBERSIEGEL', 'DIE LINIEN HABEN GESPROCHEN', 'ZEICHEN DER NACHT'],
+  drama: ['HOHES OMEN', 'SIEGEL DER PRIESTERIN', 'VON DEN STERNEN BESTÄTIGT', 'DAS WORT IST GESPROCHEN'],
+  roast: ['AUS DEM SCHATTEN', 'DER SPIEGEL LÜGT NICHT', 'ENTHÜLLT', 'ZEICHEN DER WAHRHEIT'],
 };
 
 /**
- * Generates a complete, absurd & wordplay-rich German palm reading from CV PalmFeatures.
+ * Generates a complete, mysterious, fortune-teller style German palm reading from CV PalmFeatures.
  */
 export function generatePalmReading(
   features: PalmFeatures,
@@ -635,11 +632,11 @@ export function generatePalmReading(
   const handSideNote =
     options.handSide === 'left'
       ? options.humorMode === 'roast'
-        ? 'Linke Hand: Deine Werkseinstellungen. Was du daraus gemacht hast, verrät die rechte – wir wollen nicht petzen.'
-        : 'Linke Hand: Zeigt, was dir in die Wiege gelegt wurde – inklusive des Talents, das du noch nicht gefunden hast, weil es unter dem Bett liegt.'
+        ? 'Die linke Hand, Kind, zeigt, was dir in die Wiege gelegt wurde. Die rechte verrät, was du daraus gemacht hast – und die Alte sieht beides.'
+        : 'Die linke Hand, Kind – die Hand des Herzens. Sie zeigt, was dir in die Wiege gelegt wurde, und die Wünsche, die du keinem verrätst.'
       : options.humorMode === 'roast'
-        ? 'Rechte Hand: Zeigt, was du aus deinen Anlagen gemacht hast. Die Anlagen hätten da ein paar Rückfragen.'
-        : 'Rechte Hand: Dein Lebenslauf in Handschrift – ohne Lücken, nur mit Kurven, Kaffeeflecken und einer Unterschrift, die keiner lesen kann.';
+        ? 'Die rechte Hand, Kind, zeigt den Weg, den du gewählt hast. Nicht immer ist es der, der dir bestimmt war.'
+        : 'Die rechte Hand, Kind – die Hand der Tat. Sie zeigt, welchen Weg du gegangen bist und welche Spuren er in dir hinterlassen hat.';
 
   const lineReadings = features.lines.map((l) => buildLineReading(l, options.humorMode, rng));
 

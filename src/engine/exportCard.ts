@@ -217,7 +217,7 @@ export async function renderShareCardBlob(reading: PalmReading): Promise<Blob> {
 
   ctx.fillStyle = '#3ef0b4';
   ctx.font = '700 20px system-ui, sans-serif';
-  ctx.fillText('🔮 PROGNOSE (48 STUNDEN)', 106, boxY + 38);
+  ctx.fillText('🔮 WAS DIE NÄCHSTEN ZWEI NÄCHTE BRINGEN', 106, boxY + 38);
 
   ctx.fillStyle = '#f3efff';
   ctx.font = '400 21px system-ui, sans-serif';
@@ -228,7 +228,7 @@ export async function renderShareCardBlob(reading: PalmReading): Promise<Blob> {
   ctx.fillStyle = 'rgba(231, 226, 248, 0.6)';
   ctx.font = '500 18px system-ui, sans-serif';
   ctx.fillText(
-    `Kleines Omen: ${reading.luckySnack}  •  Glückszahl: ${reading.luckyNumber}`,
+    `Zeichen: ${reading.luckySnack}  •  Schicksalszahl: ${reading.luckyNumber}`,
     W / 2,
     H - 56
   );
