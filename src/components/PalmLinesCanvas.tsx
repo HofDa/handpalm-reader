@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, ScanLine } from 'lucide-react';
 import type { LineReading, NormalizedPoint, PalmLineId, YogaMark, YogaSign } from '../types/palm';
 
 interface PalmLinesCanvasProps {
   imageDataUrl: string;
+  /** Preprocessed Retinex+CLAHE+Hessian crease map visualization */
+  scanVisionUrl?: string;
   lines: LineReading[];
   selectedLineId: PalmLineId | null;
   onSelectLine: (id: PalmLineId) => void;
@@ -60,13 +62,26 @@ function buildSmoothSvgPath(points: NormalizedPoint[], width = 1000, height = 10
 
 export function PalmLinesCanvas({
   imageDataUrl,
+  scanVisionUrl,
   lines,
   selectedLineId,
   onSelectLine,
   yoga,
 }: PalmLinesCanvasProps) {
-  const [showOverlay, setShowOverlay] = useState(true);
+  const [viewMode, setViewMode] = useState<'lines' | 'vision' | 'photo'>('lines');
   const [aspect, setAspect] = useState<{ w: number; h: number }>({ w: 3, h: 4 });
+
+  const activeMode = viewMode === 'vision' && !scanVisionUrl ? 'lines' : viewMode;
+  const showOverlay = activeMode !== 'photo';
+  const activeImgSrc = activeMode === 'vision' && scanVisionUrl ? scanVisionUrl : imageDataUrl;
+
+  const cycleViewMode = () => {
+    setViewMode((prev) => {
+      if (prev === 'lines') return scanVisionUrl ? 'vision' : 'photo';
+      if (prev === 'vision') return 'photo';
+      return 'lines';
+    });
+  };
 
   return (
     <div className="palm-canvas-wrap">
@@ -75,12 +90,12 @@ export function PalmLinesCanvas({
         style={{ aspectRatio: `${aspect.w} / ${aspect.h}` }}
       >
         <img
-          src={imageDataUrl}
-          alt="Analysierte Handfläche"
+          src={activeImgSrc}
+          alt={activeMode === 'vision' ? 'Vorverarbeitete Faltenkarte der Hand' : 'Analysierte Handfläche'}
           className="palm-result-img"
           onLoad={(e) => {
             const img = e.currentTarget;
-            if (img.naturalWidth && img.naturalHeight) {
+            if (activeMode !== 'vision' && img.naturalWidth && img.naturalHeight) {
               setAspect({ w: img.naturalWidth, h: img.naturalHeight });
             }
           }}
@@ -196,10 +211,25 @@ export function PalmLinesCanvas({
         <button
           type="button"
           className="overlay-toggle-btn"
-          onClick={() => setShowOverlay((v) => !v)}
+          onClick={cycleViewMode}
+          title="Ansicht umschalten: Linien, Falten-Scan oder Foto"
         >
-          {showOverlay ? <EyeOff size={15} /> : <Eye size={15} />}
-          <span>{showOverlay ? 'Linien aus' : 'Linien an'}</span>
+          {activeMode === 'lines' ? (
+            <>
+              <ScanLine size={15} />
+              <span>{scanVisionUrl ? 'Scan-Sicht' : 'Linien aus'}</span>
+            </>
+          ) : activeMode === 'vision' ? (
+            <>
+              <EyeOff size={15} />
+              <span>Nur Foto</span>
+            </>
+          ) : (
+            <>
+              <Eye size={15} />
+              <span>Linien an</span>
+            </>
+          )}
         </button>
       </div>
 

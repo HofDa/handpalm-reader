@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   analyzePalmPixels,
+  analyzePalmWithOverlay,
   assessFrameQuality,
   handGeometry,
   handSideFromLandmarks,
@@ -350,6 +351,38 @@ describe('image evidence', () => {
     const fate = res.lines.find(l => l.id === 'fate')!;
     expect(heart.points.every(p => Math.abs(p.y * 400 - 185) <= 3)).toBe(true);
     expect(fate.points.every(p => Math.abs(p.x * 400 - 204) <= 3)).toBe(true);
+  });
+
+  it('traces a curved multi-point fork branch and emits a valid Scan-Sicht overlay', () => {
+    const width = 400;
+    const data = new Uint8ClampedArray(width * width * 4);
+    const landmarks = rightPalmLandmarks().map(p => ({ x: 1 - p.x, y: p.y }));
+    landmarks[5] = { x: 0.30, y: 0.35 };
+    landmarks[17] = { x: 0.71, y: 0.35 };
+
+    for (let y = 0; y < width; y++) {
+      for (let x = 0; x < width; x++) {
+        // Strong striped pattern outside the palm quad (tests anatomical palm masking)
+        const outsideStripe = (x < 75 || x > 330 || y > 350) && (x + y) % 8 < 3;
+        const main = x >= 140 && x <= 285 && Math.abs(y - 183) <= 1;
+        const arm = x >= 141 && x <= 167 && Math.abs(y - 183 - (x - 167) * 0.7) <= 1;
+        const dark = outsideStripe || main || arm;
+        // Heavy tungsten yellow color cast (low blue, boosted red/green)
+        data.set(dark ? [132, 92, 40, 255] : [232, 184, 96, 255], (y * width + x) * 4);
+      }
+    }
+
+    const { features, scanVision } = analyzePalmWithOverlay(
+      { width, height: width, data },
+      'left',
+      landmarks,
+      true
+    );
+    const heart = features.lines.find(l => l.id === 'heart');
+    expect(heart?.fork).toBeDefined();
+    expect(heart!.fork!.points.length).toBeGreaterThanOrEqual(4);
+    expect(scanVision).toBeDefined();
+    expect(scanVision!.rgba.length).toBe(scanVision!.width * scanVision!.height * 4);
   });
 });
 

@@ -2,12 +2,14 @@
  * Multi-stage palm image preprocessing & oriented multi-scale crease extraction.
  *
  * Pipeline (operates on a canonical, upright, scale-normalized palm patch):
- * 1. Green-dominant skin-crease luminance channel (maximizes hemoglobin/micro-shadow contrast)
+ * 1. Palm-masked chromatic white balance + green-dominant skin-crease luminance channel
  * 2. Soft specular highlight roll-off (suppresses oily glare on palm mounts)
  * 3. Noise estimation (MAD of Laplacian residuals) + fast LUT-accelerated 5x5 bilateral denoising
  * 4. Skin-masked multiplicative Retinex illumination normalization (handles shadows without edge halos)
  * 5. Noise-aware tile CLAHE (equalizes hollow-of-palm vs. bright mount contrast)
  * 6. Multi-scale oriented Hessian dark-valley (Frangi) filter + two-sided bank symmetry gate
+ * 7. Anisotropic tangent-coherent 1D enhancement (bridges pores/micro-gaps, suppresses incoherent noise)
+ * 8. Steger-style directional Non-Maximum Suppression (NMS) & sub-pixel crease centerline offsets
  */
 
 export interface PreprocessedPalm {
@@ -17,8 +19,13 @@ export interface PreprocessedPalm {
   denoised: Float32Array;
   /** Illumination-normalized + CLAHE enhanced image [0..255] */
   enhanced: Float32Array;
-  /** Multi-scale oriented dark-valley strength [0..1] */
+  /** Coherence-enhanced multi-scale oriented dark-valley strength [0..1] */
   valleyMap: Float32Array;
+  /** Steger directional NMS 1px crease centerline peak map [0..1] */
+  centerlineMap: Float32Array;
+  /** Sub-pixel centerline shift along normal (in canonical pixels, [-0.5..+0.5]) */
+  subOffsetX: Float32Array;
+  subOffsetY: Float32Array;
   /** Continuous unit tangent vector along the dominant valley at each pixel */
   tangentX: Float32Array;
   tangentY: Float32Array;
@@ -37,6 +44,47 @@ function clamp(v: number, min: number, max: number): number {
  */
 export function skinCreaseLuminance(r: number, g: number, b: number): number {
   return 0.16 * r + 0.64 * g + 0.20 * b;
+}
+
+/**
+ * Computes gentle chromatic white-balance gains inside the palm mask so strong
+ * tungsten/LED color casts do not skew green/blue crease contrast, while capping
+ * gains tightly so natural skin hue and low-light images are never distorted.
+ */
+export function estimatePalmChannelGains(
+  rBuf: Float32Array,
+  gBuf: Float32Array,
+  bBuf: Float32Array,
+  mask: Uint8Array
+): { gr: number; gg: number; gb: number } {
+  let sumR = 0;
+  let sumG = 0;
+  let sumB = 0;
+  let count = 0;
+  for (let i = 0; i < mask.length; i++) {
+    if (!mask[i]) continue;
+    sumR += rBuf[i];
+    sumG += gBuf[i];
+    sumB += bBuf[i];
+    count++;
+  }
+  if (count < 64) return { gr: 1, gg: 1, gb: 1 };
+
+  const meanR = sumR / count;
+  const meanG = sumG / count;
+  const meanB = sumB / count;
+  const meanAll = (meanR + meanG + meanB) / 3;
+  if (meanAll < 18) return { gr: 1, gg: 1, gb: 1 };
+
+  // Target a gentle warm-neutral skin reference ratio (R:1.12, G:0.98, B:0.90)
+  // and clamp gains tightly [0.85..1.25] so we only correct harsh color casts.
+  const gr = clamp((meanAll * 1.12) / Math.max(meanR, 8), 0.85, 1.2);
+  const gg = clamp((meanAll * 0.98) / Math.max(meanG, 8), 0.88, 1.22);
+  const gb = clamp((meanAll * 0.90) / Math.max(meanB, 8), 0.85, 1.25);
+
+  // Normalize so weighted luminance scale stays ~1.0 (preserves dim-image noise floors)
+  const norm = 0.16 * gr + 0.64 * gg + 0.20 * gb;
+  return { gr: gr / norm, gg: gg / norm, gb: gb / norm };
 }
 
 /**
@@ -102,7 +150,6 @@ function estimateNoiseSigma(lum: Float32Array, mask: Uint8Array, width: number, 
   while (medHalf < 255 && accum + hist[medHalf] < half) {
     accum += hist[medHalf++];
   }
-  // Divide by sqrt(1.25) = 1.118 to normalize 4-neighbor Laplacian variance back to pixel sigma
   return ((medHalf * 0.5) * 1.4826) / 1.118;
 }
 
@@ -120,13 +167,11 @@ function bilateralDenoise(
   const sigmaRange = clamp(Math.max(6.5, noiseSigma * 2.2), 6.5, 24);
   const invTwoRangeSq = 1 / (2 * sigmaRange * sigmaRange);
 
-  // Precomputed range Gaussian LUT (avoids Math.exp in inner pixel loop)
   const rangeLut = new Float32Array(256);
   for (let d = 0; d < 256; d++) {
     rangeLut[d] = Math.exp(-(d * d) * invTwoRangeSq);
   }
 
-  // Precomputed 5x5 spatial Gaussian weights (sigmaSpace = 1.2)
   const sp = new Float32Array(25);
   for (let dy = -2; dy <= 2; dy++) {
     for (let dx = -2; dx <= 2; dx++) {
@@ -161,8 +206,8 @@ function bilateralDenoise(
 
 /**
  * Skin-masked multiplicative Retinex illumination normalization.
- * Uses normalized convolution (two summed-area tables) so dark background pixels
- * outside the palm never bleed into the illumination estimate near palm borders.
+ * Uses normalized convolution (two summed-area tables) so background pixels outside
+ * the anatomical palm mask never bleed into the illumination estimate near palm borders.
  */
 function normalizeIlluminationRetinex(
   denoised: Float32Array,
@@ -182,7 +227,7 @@ function normalizeIlluminationRetinex(
     const cur = (y + 1) * stride;
     const prev = y * stride;
     for (let x = 0; x < width; x++) {
-      const w = mask[rowOff + x] ? 1.0 : 0.04;
+      const w = mask[rowOff + x] ? 1.0 : 0.02;
       rowLum += denoised[rowOff + x] * w;
       rowW += w;
       lumInt[cur + x + 1] = lumInt[prev + x + 1] + rowLum;
@@ -222,6 +267,7 @@ function normalizeIlluminationRetinex(
  */
 function applyClahe(
   src: Float32Array,
+  mask: Uint8Array,
   width: number,
   height: number,
   tilesX = 4,
@@ -242,15 +288,28 @@ function applyClahe(
       const hist = new Float32Array(bins);
       let count = 0;
 
+      // Prefer masked palm pixels when building each tile's CDF so background never skews contrast
       for (let y = y0; y < y1; y++) {
         const row = y * width;
         for (let x = x0; x < x1; x++) {
+          if (!mask[row + x]) continue;
           const b = clamp(Math.floor((src[row + x] / 256) * bins), 0, bins - 1);
           hist[b]++;
           count++;
         }
       }
-
+      if (count < 24) {
+        hist.fill(0);
+        count = 0;
+        for (let y = y0; y < y1; y++) {
+          const row = y * width;
+          for (let x = x0; x < x1; x++) {
+            const b = clamp(Math.floor((src[row + x] / 256) * bins), 0, bins - 1);
+            hist[b]++;
+            count++;
+          }
+        }
+      }
       if (count === 0) continue;
 
       const clipLimit = Math.max(1, (count / bins) * clipLimitFactor);
@@ -355,8 +414,117 @@ function sampleBilinear(img: Float32Array, width: number, height: number, x: num
 }
 
 /**
- * Multi-scale oriented Hessian dark-valley (Frangi-like) detector combined with a
- * two-sided denoised-bank symmetry gate along the exact Hessian normal.
+ * Anisotropic tangent-coherent 1D enhancement (coherence-weighted LIC).
+ * Integrates valley strength along each pixel's own crease tangent weighted by
+ * directional agreement |dot(t_center, t_neighbor)|:
+ * - Continuous palm creases get reinforced & bridged across tiny pores/micro-breaks.
+ * - Isolated incoherent noise speckles are attenuated.
+ */
+function enhanceTangentCoherence(
+  rawValley: Float32Array,
+  tangentX: Float32Array,
+  tangentY: Float32Array,
+  mask: Uint8Array,
+  width: number,
+  height: number
+): Float32Array {
+  const out = new Float32Array(rawValley.length);
+  const steps = [-2, -1, 0, 1, 2];
+  const weights = [0.16, 0.24, 0.36, 0.24, 0.16];
+
+  for (let y = 3; y < height - 3; y++) {
+    const row = y * width;
+    for (let x = 3; x < width - 3; x++) {
+      const i = row + x;
+      if (!mask[i]) continue;
+      const center = rawValley[i];
+      if (center <= 0.015) continue;
+
+      const tx = tangentX[i];
+      const ty = tangentY[i];
+      let vSum = 0;
+      let wSum = 0;
+
+      for (let k = 0; k < steps.length; k++) {
+        const s = steps[k];
+        const nx = clamp(Math.round(x + tx * s), 0, width - 1);
+        const ny = clamp(Math.round(y + ty * s), 0, height - 1);
+        const nIdx = ny * width + nx;
+        const nv = rawValley[nIdx];
+        if (s === 0) {
+          vSum += weights[k] * center;
+          wSum += weights[k];
+        } else {
+          // Coherence factor: high when neighbor belongs to a crease running in the same direction
+          const dot = nv > 0.02 ? Math.abs(tx * tangentX[nIdx] + ty * tangentY[nIdx]) : 0;
+          const coh = 0.25 + 0.75 * dot * dot;
+          vSum += weights[k] * nv * coh;
+          wSum += weights[k];
+        }
+      }
+
+      // Blend raw peak with tangent-coherent average so strong thin creases stay crisp
+      const coherent = wSum > 0 ? vSum / wSum : center;
+      out[i] = clamp(0.45 * center + 0.55 * coherent, 0, 1);
+    }
+  }
+  return out;
+}
+
+/**
+ * Steger-style directional Non-Maximum Suppression (NMS) along each pixel's exact
+ * Hessian normal (nx, ny) = (tangentY, -tangentX), plus parabolic sub-pixel peak offset.
+ * Produces 1-pixel-thin crease centerlines and cleanly separates nearby parallel folds/forks.
+ */
+function computeStegerCenterlines(
+  valleyMap: Float32Array,
+  tangentX: Float32Array,
+  tangentY: Float32Array,
+  width: number,
+  height: number
+): { centerlineMap: Float32Array; subOffsetX: Float32Array; subOffsetY: Float32Array } {
+  const centerlineMap = new Float32Array(valleyMap.length);
+  const subOffsetX = new Float32Array(valleyMap.length);
+  const subOffsetY = new Float32Array(valleyMap.length);
+
+  for (let y = 2; y < height - 2; y++) {
+    const row = y * width;
+    for (let x = 2; x < width - 2; x++) {
+      const i = row + x;
+      const vc = valleyMap[i];
+      if (vc < 0.08) continue;
+
+      // Unit normal perpendicular to crease tangent
+      const nx = tangentY[i];
+      const ny = -tangentX[i];
+      const vp = sampleBilinear(valleyMap, width, height, x - nx, y - ny);
+      const vn = sampleBilinear(valleyMap, width, height, x + nx, y + ny);
+
+      if (vc >= vp && vc >= vn) {
+        centerlineMap[i] = vc;
+        // Parabolic sub-pixel peak offset along normal in [-0.5..+0.5]
+        const denom = vp - 2 * vc + vn;
+        if (Math.abs(denom) > 1e-4) {
+          const delta = clamp((0.5 * (vp - vn)) / denom, -0.5, 0.5);
+          subOffsetX[i] = nx * delta;
+          subOffsetY[i] = ny * delta;
+        }
+      } else {
+        // Retain a small fraction on immediate shoulder pixels so diagonal connectivity never breaks
+        const peak = Math.max(vp, vn);
+        if (peak > 0 && vc >= peak * 0.88) {
+          centerlineMap[i] = vc * 0.45;
+        }
+      }
+    }
+  }
+
+  return { centerlineMap, subOffsetX, subOffsetY };
+}
+
+/**
+ * Full multi-stage palm preprocessing + oriented multi-scale Hessian dark-valley extraction
+ * + anisotropic tangent coherence + Steger sub-pixel NMS centerlines.
  */
 export function preprocessPalmPatch(
   lum: Float32Array,
@@ -367,18 +535,16 @@ export function preprocessPalmPatch(
   // 1. Soft specular roll-off
   const glareFree = suppressSpecularGlare(lum, mask);
 
-  // 2. Robust noise estimate & fast bilateral edge-preserving denoising
+  // 2. Robust noise estimate & fast LUT bilateral edge-preserving denoising
   const rawNoiseSigma = estimateNoiseSigma(glareFree, mask, width, height);
   const denoised = bilateralDenoise(glareFree, width, height, rawNoiseSigma);
-
-  // Measure post-denoising residual noise so floors match the denoised signal (not raw skin micro-texture)
   const postNoiseSigma = estimateNoiseSigma(denoised, mask, width, height);
 
   // 3. Skin-masked multiplicative Retinex illumination normalization
   const retinex = normalizeIlluminationRetinex(denoised, mask, width, height, rawNoiseSigma);
 
-  // 4. Noise-aware CLAHE blending
-  const claheRaw = applyClahe(retinex, width, height, 4, 4, 2.4);
+  // 4. Mask-aware noise-adaptive CLAHE blending
+  const claheRaw = applyClahe(retinex, mask, width, height, 4, 4, 2.4);
   const claheBlend = clamp(0.48 - postNoiseSigma * 0.05, 0.08, 0.48);
   const enhanced = new Float32Array(lum.length);
   for (let i = 0; i < lum.length; i++) {
@@ -386,18 +552,14 @@ export function preprocessPalmPatch(
   }
 
   // 5. Multi-scale oriented Hessian dark-valley extraction
-  const valleyMap = new Float32Array(width * height);
+  const rawValley = new Float32Array(width * height);
   const tangentX = new Float32Array(width * height);
   const tangentY = new Float32Array(width * height);
 
   const scaleFactor = clamp(Math.min(width, height) / 200, 0.7, 1.5);
   const sigmas = [1.1 * scaleFactor, 1.9 * scaleFactor, 2.9 * scaleFactor];
 
-  // Post-bilateral noise floor: rejects synthetic heavy noise (~10-16) and flat shadow edges
-  // while preserving genuine subtle palm creases (depth ~3-8 in denoised input).
   const rawBankFloor = Math.max(2.1, postNoiseSigma * 2.4 + rawNoiseSigma * 0.28);
-
-  // Single light pre-blur of denoised input for stable two-sided bank sampling
   const rawSmooth = gaussianBlur(denoised, width, height, 0.85 * scaleFactor);
 
   for (const sigma of sigmas) {
@@ -410,6 +572,7 @@ export function preprocessPalmPatch(
       const row = y * width;
       for (let x = margin; x < width - margin; x++) {
         const i = row + x;
+        if (!mask[i]) continue;
 
         const hxx = (g[i - 1] - 2 * g[i] + g[i + 1]) * scaleNorm;
         const hyy = (g[i - width] - 2 * g[i] + g[i + width]) * scaleNorm;
@@ -424,7 +587,7 @@ export function preprocessPalmPatch(
 
         if (eigA <= 1.0) continue;
 
-        // Suppress weak isotropic blobs/pores while preserving strong crease junctions (where two folds cross)
+        // Suppress weak isotropic blobs/pores while preserving strong crease junctions
         const blobRatio = Math.abs(eigB) / Math.max(eigA, 1e-4);
         const tubeness = Math.exp(-(blobRatio * blobRatio) / 1.15);
 
@@ -451,7 +614,6 @@ export function preprocessPalmPatch(
         const rawTwoSided = Math.min(rawL, rawR) - rawCenter;
         if (rawTwoSided <= rawBankFloor) continue;
 
-        // Enhanced two-sided bank depth (captures dim folds boosted by Retinex + CLAHE)
         const enhCenter = g[i];
         const enhL = sampleBilinear(g, width, height, x - nx * bankDist, y - ny * bankDist);
         const enhR = sampleBilinear(g, width, height, x + nx * bankDist, y + ny * bankDist);
@@ -462,8 +624,8 @@ export function preprocessPalmPatch(
         const depthScore = clamp((Math.max(enhTwoSided, rawTwoSided) - rawBankFloor * 0.8) / 25, 0, 1);
         const response = clamp(tubeness * (0.45 * hessianScore + 0.55 * depthScore), 0, 1);
 
-        if (response > valleyMap[i]) {
-          valleyMap[i] = response;
+        if (response > rawValley[i]) {
+          rawValley[i] = response;
           tangentX[i] = -ny;
           tangentY[i] = nx;
         }
@@ -471,12 +633,27 @@ export function preprocessPalmPatch(
     }
   }
 
+  // 6. Anisotropic tangent-coherent 1D enhancement
+  const valleyMap = enhanceTangentCoherence(rawValley, tangentX, tangentY, mask, width, height);
+
+  // 7. Steger directional NMS & sub-pixel centerline offsets
+  const { centerlineMap, subOffsetX, subOffsetY } = computeStegerCenterlines(
+    valleyMap,
+    tangentX,
+    tangentY,
+    width,
+    height
+  );
+
   return {
     width,
     height,
     denoised,
     enhanced,
     valleyMap,
+    centerlineMap,
+    subOffsetX,
+    subOffsetY,
     tangentX,
     tangentY,
     noiseSigma: rawNoiseSigma,

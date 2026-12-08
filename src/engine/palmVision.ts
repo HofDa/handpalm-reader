@@ -6,7 +6,12 @@ import type {
   PalmFeatures,
   PalmLineId,
 } from '../types/palm';
-import { preprocessPalmPatch, skinCreaseLuminance, type PreprocessedPalm } from './palmPreprocess';
+import {
+  estimatePalmChannelGains,
+  preprocessPalmPatch,
+  skinCreaseLuminance,
+  type PreprocessedPalm,
+} from './palmPreprocess';
 
 export interface PixelBuffer {
   data: Uint8ClampedArray;
@@ -21,6 +26,14 @@ export interface FrameQuality {
   ready: boolean;
   status: 'good' | 'warn' | 'low';
   hint: string;
+}
+
+export interface ScanVisionOverlay {
+  /** Width & height of the rendered diagnostic overlay (matches analysis aspect) */
+  width: number;
+  height: number;
+  /** RGBA pixel buffer visualizing illumination-normalized palm + extracted crease valleys */
+  rgba: Uint8ClampedArray;
 }
 
 interface Box {
@@ -256,24 +269,39 @@ function findPalmBox(skinMask: Uint8Array, width: number, height: number): {
 }
 
 /**
+ * Checks whether canonical palm coordinate (u, v) falls inside the rounded anatomical
+ * palm silhouette — excluding fingers (v < -0.04), wrist bands/watches (v > 1.01),
+ * and skin-colored backgrounds outside the palm edges.
+ */
+function isInsideAnatomicalPalm(u: number, v: number): boolean {
+  if (u < -0.04 || u > 1.04 || v < -0.04 || v > 1.01) return false;
+  // Softly taper the lower-left and lower-right wrist corners
+  const wristTaper = Math.max(0, v - 0.72) * 0.85;
+  if (Math.abs(u - 0.5) + wristTaper > 0.68) return false;
+  return true;
+}
+
+/**
  * Warps the palm quad (or fallback palm box) into a canonical upright, scale-normalized,
- * thumb-on-left (u=0 -> u=1) 256x256 patch using bilinear interpolation.
+ * thumb-on-left (u=0 -> u=1) 200x200 patch with palm-masked chromatic white balance
+ * and an anatomical palm mask that rejects background/finger/bracelet interference.
  */
 function warpCanonicalPalm(
   buf: PixelBuffer,
-  palmToSource: (u: number, v: number) => Pt,
-  hasHand: boolean
+  palmToSource: (u: number, v: number) => Pt
 ): { lum: Float32Array; mask: Uint8Array; size: number } {
   const { data, width, height } = buf;
   const size = CANON_SIZE;
-  const lum = new Float32Array(size * size);
-  const mask = new Uint8Array(size * size);
+  const count = size * size;
+  const rBuf = new Float32Array(count);
+  const gBuf = new Float32Array(count);
+  const bBuf = new Float32Array(count);
+  const mask = new Uint8Array(count);
   const span = 1 + 2 * CANON_PAD;
 
   for (let cy = 0; cy < size; cy++) {
     const v = -CANON_PAD + (cy / (size - 1)) * span;
     const row = cy * size;
-    const inCoreV = v >= 0.02 && v <= 0.98;
 
     for (let cx = 0; cx < size; cx++) {
       const u = -CANON_PAD + (cx / (size - 1)) * span;
@@ -282,8 +310,8 @@ function warpCanonicalPalm(
       const sx = clamp(src.x, 0, width - 1.001);
       const sy = clamp(src.y, 0, height - 1.001);
 
-      const x0 = Math.floor(sx);
-      const y0 = Math.floor(sy);
+      const x0 = sx | 0;
+      const y0 = sy | 0;
       const fx = sx - x0;
       const fy = sy - y0;
 
@@ -301,12 +329,24 @@ function warpCanonicalPalm(
       const g = data[o00 + 1] * w00 + data[o10 + 1] * w10 + data[o01 + 1] * w01 + data[o11 + 1] * w11;
       const b = data[o00 + 2] * w00 + data[o10 + 2] * w10 + data[o01 + 2] * w01 + data[o11 + 2] * w11;
 
-      lum[row + cx] = skinCreaseLuminance(r, g, b);
-      const inCore = inCoreV && u >= 0.02 && u <= 0.98;
-      if (inBounds && (isSkinPixel(r, g, b) || (hasHand && inCore))) {
-        mask[row + cx] = 1;
+      const i = row + cx;
+      rBuf[i] = r;
+      gBuf[i] = g;
+      bBuf[i] = b;
+
+      if (inBounds && isInsideAnatomicalPalm(u, v)) {
+        // Never use per-pixel isSkinPixel() inside the palm interior because deep dark creases
+        // themselves can fall outside warm skin thresholds and would otherwise be punched out.
+        mask[i] = 1;
       }
     }
+  }
+
+  // Chromatic white balance inside the palm mask (stabilizes warm/cool indoor lighting casts)
+  const { gr, gg, gb } = estimatePalmChannelGains(rBuf, gBuf, bBuf, mask);
+  const lum = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    lum[i] = clamp(skinCreaseLuminance(rBuf[i] * gr, gBuf[i] * gg, bBuf[i] * gb), 0, 255);
   }
 
   return { lum, mask, size };
@@ -332,8 +372,8 @@ function canonToUv(cx: number, cy: number): { u: number; v: number } {
 
 /**
  * Orientation-aligned dynamic programming crease tracer in canonical palm space.
- * Combines multi-scale valley strength with directional tangent agreement so crossing
- * folds (e.g. Fate crossing Head) cannot hijack the path.
+ * Rewards Steger NMS centerlines, checks continuity along each pixel's own measured
+ * Hessian tangent, and applies sub-pixel centerline snapping before smoothing.
  */
 function traceGuidedCrease(
   prep: PreprocessedPalm,
@@ -343,7 +383,7 @@ function traceGuidedCrease(
   claimedMask: Float32Array,
   allowSharedOrigin: boolean
 ) {
-  const { valleyMap, tangentX, tangentY, width, height } = prep;
+  const { valleyMap, centerlineMap, subOffsetX, subOffsetY, tangentX, tangentY, width, height } = prep;
   const steps = guidePoints.length;
   const states = bandPx * 2 + 1;
 
@@ -376,8 +416,6 @@ function traceGuidedCrease(
       const idx = py * width + px;
 
       const center = valleyMap[idx];
-      // Check tangential continuity along the crease's OWN measured Hessian tangent
-      // (so curved creases bending away from the nominal guide stay continuous!)
       const rx = tangentX[idx];
       const ry = tangentY[idx];
       const stepTx = Math.hypot(rx, ry) > 0.5 ? rx : n.tx;
@@ -389,7 +427,6 @@ function traceGuidedCrease(
       const ridgeSupport = center > 0 ? Math.min(center, 0.5 * center + 0.25 * backVal + 0.25 * fwdVal) : 0;
 
       // Directional alignment between the measured Hessian tangent and the guide tangent
-      // (soft enough to allow natural palm-line curvature up to ~45 deg, strict enough to block 90 deg crossings)
       const dot = Math.abs(rx * n.tx + ry * n.ty);
       const orientWeight = center > 0.02 ? 0.25 + 0.75 * Math.pow(dot, 1.35) : 0;
 
@@ -397,11 +434,13 @@ function traceGuidedCrease(
       const claimFactor = inSharedOrigin ? 1 : Math.max(0, 1 - 0.96 * claimedMask[idx]);
 
       const v = ridgeSupport * orientWeight * claimFactor;
+      // Steger NMS centerline bonus pulls the DP dead-center onto the 1px crease trough
+      const centerBonus = 1 + 0.28 * centerlineMap[idx];
       const centerPrior = 1 - 0.14 * (offset / Math.max(1, bandPx)) ** 2;
       sampleVal[t * states + s] = v;
 
       if (t === 0) {
-        dp[s] = v * centerPrior;
+        dp[s] = v * centerBonus * centerPrior;
         back[s] = s;
       } else {
         let bestPrev = -Infinity;
@@ -417,7 +456,7 @@ function traceGuidedCrease(
             bestIdx = ps;
           }
         }
-        dp[t * states + s] = bestPrev + v * centerPrior;
+        dp[t * states + s] = bestPrev + v * centerBonus * centerPrior;
         back[t * states + s] = bestIdx;
       }
     }
@@ -439,9 +478,15 @@ function traceGuidedCrease(
     const offset = cur - bandPx;
     const g = guidePoints[t];
     const n = normals[t];
+    const rx = clamp(g.x + n.nx * offset, 1, width - 2);
+    const ry = clamp(g.y + n.ny * offset, 1, height - 2);
+    const idx = Math.round(ry) * width + Math.round(rx);
+    // Apply parabolic sub-pixel Steger centerline offset when sitting on a peak
+    const snapX = clamp(rx + subOffsetX[idx], 1, width - 2);
+    const snapY = clamp(ry + subOffsetY[idx], 1, height - 2);
     rawPoints[t] = {
-      x: clamp(g.x + n.nx * offset, 1, width - 2),
-      y: clamp(g.y + n.ny * offset, 1, height - 2),
+      x: snapX,
+      y: snapY,
       v: sampleVal[t * states + cur],
     };
     cur = back[t * states + cur];
@@ -493,7 +538,6 @@ function traceGuidedCrease(
   const meanStrength = sumV / segment.length;
   const activeRatio = active / segment.length;
 
-  // Measure curvature via max perpendicular deviation from start-to-end chord
   const start = pts[0];
   const end = pts[pts.length - 1];
   const chordLen = Math.hypot(end.x - start.x, end.y - start.y) || 1;
@@ -539,25 +583,84 @@ function markClaimedLine(claimedMask: Float32Array, width: number, height: numbe
 }
 
 /**
- * Orientation-verified fork detector operating in canonical 256x256 palm space.
- * Looks for a short second arm separating from the distal part of a fold, verifying:
- * 1. Exactly one incoming ridge behind the split (rejects crossings!)
- * 2. Continuous ridge support AND tangent alignment along the candidate branch
- * 3. No continuation on the opposite side of the branch
- * 4. Clear gap between the main arm and the diverging branch
+ * Traces a curved multi-point fork arm from `root` along initial heading `initAngle`
+ * by greedily stepping along the strongest Steger centerline / aligned valley ridge.
+ */
+function traceCurvedForkArm(
+  root: Pt,
+  initAngle: number,
+  reach: number,
+  prep: PreprocessedPalm
+): Pt[] {
+  const { valleyMap, centerlineMap, tangentX, tangentY, width, height } = prep;
+  const stepLen = 2.5;
+  const baseSteps = Math.max(4, Math.round(reach / stepLen));
+  const maxSteps = Math.round(baseSteps * 1.65);
+  const pts: Pt[] = [{ x: root.x, y: root.y }];
+  let curX = root.x;
+  let curY = root.y;
+  let curAngle = initAngle;
+
+  for (let s = 0; s < maxSteps; s++) {
+    let bestScore = -1;
+    let bestAngle = curAngle;
+    let bestX = curX + Math.cos(curAngle) * stepLen;
+    let bestY = curY + Math.sin(curAngle) * stepLen;
+
+    for (const dDeg of [-20, -10, 0, 10, 20]) {
+      const a = curAngle + (dDeg * Math.PI) / 180;
+      const dx = Math.cos(a);
+      const dy = Math.sin(a);
+      const nx = curX + dx * stepLen;
+      const ny = curY + dy * stepLen;
+      const px = Math.round(nx);
+      const py = Math.round(ny);
+      if (px < 1 || py < 1 || px >= width - 1 || py >= height - 1) continue;
+      const idx = py * width + px;
+      const v = valleyMap[idx];
+      const align = v > 0.02 ? Math.abs(tangentX[idx] * dx + tangentY[idx] * dy) : 0;
+      const score = (0.65 * v + 0.35 * centerlineMap[idx]) * (0.4 + 0.6 * align) * (1 - Math.abs(dDeg) * 0.008);
+      if (score > bestScore) {
+        bestScore = score;
+        bestAngle = a;
+        bestX = nx;
+        bestY = ny;
+      }
+    }
+
+    // Past the validated base reach, only continue while strong ridge support remains
+    const minContinue = s >= baseSteps ? 0.22 : 0.08;
+    if (bestScore < minContinue && s >= 3) break;
+    curX = bestX;
+    curY = bestY;
+    curAngle = bestAngle;
+    pts.push({ x: curX, y: curY });
+  }
+
+  return pts;
+}
+
+/**
+ * Orientation-verified fork detector operating in canonical 200x200 palm space.
+ * Uses Steger centerlines for sharp branch separation and returns a smooth curved branch.
  */
 function findForkCanonical(
   canonPath: Pt[],
   prep: PreprocessedPalm,
   canonToNormImg: (p: Pt) => NormalizedPoint
 ): { t: number; points: NormalizedPoint[] } | undefined {
-  const { valleyMap, tangentX, tangentY, width, height } = prep;
-  const reach = Math.max(12, Math.round(width * 0.08)); // ~10% of canonical palm core
+  const { valleyMap, centerlineMap, tangentX, tangentY, width, height } = prep;
+  const reach = Math.max(12, Math.round(width * 0.08));
 
   const sampleValley = (x: number, y: number) => {
     const px = Math.round(x);
     const py = Math.round(y);
     return px >= 0 && py >= 0 && px < width && py < height ? valleyMap[py * width + px] : 0;
+  };
+  const sampleCenter = (x: number, y: number) => {
+    const px = Math.round(x);
+    const py = Math.round(y);
+    return px >= 0 && py >= 0 && px < width && py < height ? centerlineMap[py * width + px] : 0;
   };
   const sampleAligned = (x: number, y: number, dx: number, dy: number) => {
     const px = Math.round(x);
@@ -606,24 +709,102 @@ function findForkCanonical(
         if (d < reach / 2) continue;
         if (sampleValley(root.x - d * dx, root.y - d * dy) >= 0.18) reverse++;
         const main = canonPath[i + Math.round(((j - i) * d) / reach)];
+        const midX = (main.x + x) / 2;
+        const midY = (main.y + y) / 2;
+        // Centerline map cleanly separates closely spaced diverging branches
         if (
           sampleValley(main.x, main.y) >= 0.17 &&
-          sampleValley((main.x + x) / 2, (main.y + y) / 2) < 0.14
+          (sampleValley(midX, midY) < 0.14 || sampleCenter(midX, midY) < 0.08)
         ) {
           separated++;
         }
       }
 
       if (hits >= reach * 0.82 && reverse <= reach * 0.15 && separated >= reach * 0.3) {
-        const tip: Pt = { x: root.x + reach * dx, y: root.y + reach * dy };
+        const curvedArm = traceCurvedForkArm(root, angle, reach, prep);
         return {
           t: i / (canonPath.length - 1),
-          points: [canonToNormImg(root), canonToNormImg(tip)],
+          points: curvedArm.map(canonToNormImg),
         };
       }
     }
   }
   return undefined;
+}
+
+/**
+ * Projects the canonical preprocessed enhanced palm & multi-scale crease valley map
+ * back onto the original image aspect so the user can visually inspect "Scan-Sicht".
+ */
+function buildScanVisionOverlay(
+  buf: PixelBuffer,
+  prep: PreprocessedPalm,
+  mask: Uint8Array,
+  sourceToPalmUv: (sx: number, sy: number) => { u: number; v: number } | null
+): ScanVisionOverlay {
+  const maxDim = 360;
+  const scale = Math.min(1, maxDim / Math.max(buf.width, buf.height));
+  const ow = Math.max(32, Math.round(buf.width * scale));
+  const oh = Math.max(32, Math.round(buf.height * scale));
+  const rgba = new Uint8ClampedArray(ow * oh * 4);
+  const span = 1 + 2 * CANON_PAD;
+  const invSpan = (CANON_SIZE - 1) / span;
+
+  for (let oy = 0; oy < oh; oy++) {
+    const sy = (oy / oh) * buf.height;
+    const srcY = clamp(Math.floor(sy), 0, buf.height - 1);
+    for (let ox = 0; ox < ow; ox++) {
+      const sx = (ox / ow) * buf.width;
+      const srcX = clamp(Math.floor(sx), 0, buf.width - 1);
+      const outIdx = (oy * ow + ox) * 4;
+      const srcIdx = (srcY * buf.width + srcX) * 4;
+
+      // Dimmed original photo outside the palm mask
+      const origLum = 0.299 * buf.data[srcIdx] + 0.587 * buf.data[srcIdx + 1] + 0.114 * buf.data[srcIdx + 2];
+      let r = origLum * 0.24;
+      let g = origLum * 0.21;
+      let b = origLum * 0.34;
+
+      const uv = sourceToPalmUv(sx, sy);
+      if (uv) {
+        const cx = Math.round((uv.u + CANON_PAD) * invSpan);
+        const cy = Math.round((uv.v + CANON_PAD) * invSpan);
+        if (cx >= 0 && cx < CANON_SIZE && cy >= 0 && cy < CANON_SIZE) {
+          const ci = cy * CANON_SIZE + cx;
+          if (mask[ci]) {
+            // Smooth feathered alpha around the anatomical palm perimeter
+            const distU = Math.min(uv.u + 0.04, 1.04 - uv.u);
+            const distV = Math.min(uv.v + 0.04, 1.01 - uv.v);
+            const distWrist = 0.68 - (Math.abs(uv.u - 0.5) + Math.max(0, uv.v - 0.72) * 0.85);
+            const alpha = clamp(Math.min(distU, distV, distWrist) / 0.08, 0, 1);
+            const smoothAlpha = alpha * alpha * (3 - 2 * alpha);
+
+            const enh = prep.enhanced[ci] / 255;
+            const val = prep.valleyMap[ci];
+            const peak = prep.centerlineMap[ci];
+            const baseR = 26 + enh * 74;
+            const baseG = 22 + enh * 68;
+            const baseB = 46 + enh * 82;
+            const glow = Math.min(1, val * 1.15 + peak * 0.55);
+            const vr = baseR * (1 - glow * 0.6) + 255 * glow;
+            const vg = baseG * (1 - glow * 0.5) + 216 * glow;
+            const vb = baseB * (1 - glow * 0.7) + 118 * glow;
+
+            r = r + (vr - r) * smoothAlpha;
+            g = g + (vg - g) * smoothAlpha;
+            b = b + (vb - b) * smoothAlpha;
+          }
+        }
+      }
+
+      rgba[outIdx] = clamp(Math.round(r), 0, 255);
+      rgba[outIdx + 1] = clamp(Math.round(g), 0, 255);
+      rgba[outIdx + 2] = clamp(Math.round(b), 0, 255);
+      rgba[outIdx + 3] = 255;
+    }
+  }
+
+  return { width: ow, height: oh, rgba };
 }
 
 /**
@@ -659,7 +840,6 @@ export function handSideFromLandmarks(
   const across = sub2(p[17], p[5]); // index knuckle → pinky knuckle
   const down = sub2(p[0], p[9]); // middle knuckle → wrist
   const cross = across.x * down.y - across.y * down.x;
-  // Right palm facing the viewer: thumb on the right, so index→pinky points left → negative cross.
   return cross < 0 ? 'right' : 'left';
 }
 
@@ -705,14 +885,33 @@ function bilinear(q: [Pt, Pt, Pt, Pt], u: number, v: number): Pt {
 }
 
 /**
- * Main palm computer-vision analyzer.
- * Pure and deterministic for a given RGBA buffer and landmark set.
+ * Exact inverse of parallelogram palm quad (q[1]-q[0] == q[2]-q[3]) via 2x2 linear solve.
  */
-export function analyzePalmPixels(
+function invertParallelogramQuad(q: [Pt, Pt, Pt, Pt], sx: number, sy: number): { u: number; v: number } | null {
+  const ux = q[1].x - q[0].x;
+  const uy = q[1].y - q[0].y;
+  const vx = q[3].x - q[0].x;
+  const vy = q[3].y - q[0].y;
+  const det = ux * vy - uy * vx;
+  if (Math.abs(det) < 1e-4) return null;
+  const dx = sx - q[0].x;
+  const dy = sy - q[0].y;
+  return {
+    u: (dx * vy - dy * vx) / det,
+    v: (ux * dy - uy * dx) / det,
+  };
+}
+
+/**
+ * Full palm computer-vision analyzer returning both structured features and an
+ * optional diagnostic "Scan-Sicht" visualization of the preprocessed crease map.
+ */
+export function analyzePalmWithOverlay(
   buf: PixelBuffer,
   handSide: HandSide,
-  landmarks?: NormalizedPoint[] | null
-): PalmFeatures {
+  landmarks?: NormalizedPoint[] | null,
+  includeOverlay = false
+): { features: PalmFeatures; scanVision?: ScanVisionOverlay } {
   const { data, width, height } = buf;
   const n = width * height;
   const skinMask = new Uint8Array(n);
@@ -757,13 +956,22 @@ export function analyzePalmPixels(
   const bw = box.x1 - box.x0;
   const bh = box.y1 - box.y0;
 
-  // Map palm-normalized (u: 0=thumb..1=pinky, v: 0=knuckles..1=wrist) -> source pixel coords
   const palmToSource = (uThumbFromZero: number, v: number): Pt => {
     if (quad) return bilinear(quad, uThumbFromZero, v);
     const u = handSide === 'left' ? uThumbFromZero : 1 - uThumbFromZero;
     return {
       x: box.x0 + u * bw,
       y: box.y0 + v * bh,
+    };
+  };
+
+  const sourceToPalmUv = (sx: number, sy: number): { u: number; v: number } | null => {
+    if (quad) return invertParallelogramQuad(quad, sx, sy);
+    if (bw < 1 || bh < 1) return null;
+    const rawU = (sx - box.x0) / bw;
+    return {
+      u: handSide === 'left' ? rawU : 1 - rawU,
+      v: (sy - box.y0) / bh,
     };
   };
 
@@ -776,10 +984,10 @@ export function analyzePalmPixels(
     };
   };
 
-  // Stage 1: Warp palm ROI into canonical upright, scale-normalized 256x256 patch
-  const canonical = warpCanonicalPalm(buf, palmToSource, hasHand);
+  // Stage 1: Canonical palm rectification + anatomical palm mask + palm-masked white balance
+  const canonical = warpCanonicalPalm(buf, palmToSource);
 
-  // Stage 2-5: Specular suppression -> Bilateral denoise -> Skin-masked Retinex -> CLAHE -> Multi-scale Hessian
+  // Stage 2-8: Glare suppression -> Bilateral -> Retinex -> CLAHE -> Multi-scale Hessian -> LIC -> Steger NMS
   const prep = preprocessPalmPatch(canonical.lum, canonical.mask, canonical.size, canonical.size);
 
   // Compute crease density, sharpness & perceptual fingerprint inside the canonical palm core
@@ -798,6 +1006,7 @@ export function analyzePalmPixels(
     const row = y * CANON_SIZE;
     for (let x = coreStart; x < coreEnd; x++) {
       const idx = row + x;
+      if (!canonical.mask[idx]) continue;
       const c = prep.valleyMap[idx];
       creaseSum += c;
       if (c > 0.22) creaseStrong++;
@@ -819,8 +1028,8 @@ export function analyzePalmPixels(
   const creaseDensity = corePixels > 0 ? Math.round(clamp((creaseStrong / corePixels) * 320, 18, 98)) : 50;
   const bgCreaseMean = corePixels > 0 ? creaseSum / corePixels : 0.08;
 
-  // Stage 6: Orientation-aligned crease tracing in canonical space (primary lines first)
-  const canonPalmCore = coreSpan; // ~156px in 200x200 space
+  // Stage 9: Orientation-aligned Steger-snapped crease tracing + non-overlap masking
+  const canonPalmCore = coreSpan;
   const band = clamp(Math.round(canonPalmCore * 0.135), 14, 24);
   const claimedMask = new Float32Array(CANON_SIZE * CANON_SIZE);
 
@@ -833,7 +1042,6 @@ export function analyzePalmPixels(
     allowSharedOrigin: boolean;
   }> = [
     {
-      // Heart line: pinky side upper-third sweeping up toward index/middle finger
       id: 'heart',
       p0: [0.92, 0.24],
       p1: [0.58, 0.28],
@@ -842,7 +1050,6 @@ export function analyzePalmPixels(
       allowSharedOrigin: false,
     },
     {
-      // Head line: starts near index/thumb edge, runs across middle toward pinky side
       id: 'head',
       p0: [0.14, 0.35],
       p1: [0.50, 0.44],
@@ -851,7 +1058,6 @@ export function analyzePalmPixels(
       allowSharedOrigin: true,
     },
     {
-      // Life line: curves around the thumb mount down toward the wrist
       id: 'life',
       p0: [0.14, 0.36],
       p1: [0.40, 0.62],
@@ -860,7 +1066,6 @@ export function analyzePalmPixels(
       allowSharedOrigin: true,
     },
     {
-      // Fate line: rises vertically up the middle of the palm
       id: 'fate',
       p0: [0.52, 0.92],
       p1: [0.54, 0.58],
@@ -869,7 +1074,6 @@ export function analyzePalmPixels(
       allowSharedOrigin: false,
     },
     {
-      // Outer Luna mount crease
       id: 'bonus',
       p0: [0.89, 0.64],
       p1: [0.76, 0.74],
@@ -900,7 +1104,6 @@ export function analyzePalmPixels(
       return [];
     }
 
-    // Reserve pixels of this line so later lines don't re-trace the exact same fold
     markClaimedLine(claimedMask, CANON_SIZE, CANON_SIZE, traced.canonPoints, 6);
 
     const normPoints = traced.canonPoints.map(canonToNormImg);
@@ -932,7 +1135,6 @@ export function analyzePalmPixels(
     };
   });
 
-  // Classical element: palm shape (long vs. square) and finger length.
   let element: PalmElement;
   if (geometry) {
     const longPalm = geometry.palmRatio >= 1.3;
@@ -944,7 +1146,7 @@ export function analyzePalmPixels(
     element = creaseDensity >= 55 ? 'luft' : 'erde';
   }
 
-  return {
+  const features: PalmFeatures = {
     measuredCreases: true,
     fingerprint: hash,
     skinCoverage,
@@ -956,4 +1158,23 @@ export function analyzePalmPixels(
     lines,
     ...(hasHand ? { landmarks: landmarks!, detectedHandSide, geometry } : {}),
   };
+
+  return {
+    features,
+    ...(includeOverlay
+      ? { scanVision: buildScanVisionOverlay(buf, prep, canonical.mask, sourceToPalmUv) }
+      : {}),
+  };
+}
+
+/**
+ * Main palm computer-vision analyzer.
+ * Pure and deterministic for a given RGBA buffer and landmark set.
+ */
+export function analyzePalmPixels(
+  buf: PixelBuffer,
+  handSide: HandSide,
+  landmarks?: NormalizedPoint[] | null
+): PalmFeatures {
+  return analyzePalmWithOverlay(buf, handSide, landmarks, false).features;
 }

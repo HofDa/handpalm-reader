@@ -17,6 +17,7 @@ import { PalmLinesCanvas } from './PalmLinesCanvas';
 
 interface ReadingResultProps {
   reading: PalmReading;
+  scanVisionUrl?: string;
   onChangeHumorMode: (mode: HumorMode) => void;
   onScanAgain: () => void;
   onScanOtherHand: () => void;
@@ -24,6 +25,7 @@ interface ReadingResultProps {
 
 export function ReadingResult({
   reading,
+  scanVisionUrl,
   onChangeHumorMode,
   onScanAgain,
   onScanOtherHand,
@@ -147,6 +149,7 @@ export function ReadingResult({
         <div className="lines-split">
           <PalmLinesCanvas
             imageDataUrl={reading.imageDataUrl}
+            scanVisionUrl={scanVisionUrl}
             lines={reading.lines}
             selectedLineId={selectedLineId}
             onSelectLine={setSelectedLineId}

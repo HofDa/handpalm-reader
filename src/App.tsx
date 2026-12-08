@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { History, Sparkles } from 'lucide-react';
 import type { HandSide, HumorMode, PalmReading, SavedReadingSummary } from './types/palm';
-import { prepareImageForAnalysis } from './engine/imageUtils';
-import { analyzePalmPixels } from './engine/palmVision';
+import { prepareImageForAnalysis, rgbaToDataUrl } from './engine/imageUtils';
+import { analyzePalmWithOverlay } from './engine/palmVision';
 import { detectHandLandmarks, preloadHandLandmarker } from './engine/handLandmarks';
 import { generatePalmReading } from './engine/readingGenerator';
 import {
@@ -23,6 +23,7 @@ export function App() {
   const [handSide, setHandSide] = useState<HandSide>('right');
   const [humorMode, setHumorMode] = useState<HumorMode>('witzig');
   const [capturedPreview, setCapturedPreview] = useState<string>('');
+  const [scanVisionUrl, setScanVisionUrl] = useState<string | undefined>(undefined);
   const [currentReading, setCurrentReading] = useState<PalmReading | null>(null);
   const [history, setHistory] = useState<SavedReadingSummary[]>(() => loadSavedReadings());
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -42,12 +43,13 @@ export function App() {
       const startTime = performance.now();
       const prepared = await prepareImageForAnalysis(imageDataUrl);
       const landmarks = await detectHandLandmarks(prepared.previewCanvas);
-      const features = analyzePalmPixels(prepared.buffer, handSide, landmarks);
+      const { features, scanVision } = analyzePalmWithOverlay(prepared.buffer, handSide, landmarks, true);
       if (features.lines.length === 0) {
         setErrorMsg('Keine Handlinie deutlich genug sichtbar. Fülle den Rahmen mit der offenen Handfläche und fotografiere sie bei gleichmäßigem Licht erneut.');
         setStage('scan');
         return;
       }
+      const nextVisionUrl = scanVision ? rgbaToDataUrl(scanVision.rgba, scanVision.width, scanVision.height) : undefined;
       const side = features.detectedHandSide ?? handSide;
       if (side !== handSide) setHandSide(side);
       const reading = generatePalmReading(features, {
@@ -64,6 +66,7 @@ export function App() {
         await new Promise((resolve) => window.setTimeout(resolve, waitMs));
       }
 
+      setScanVisionUrl(nextVisionUrl);
       setCurrentReading(reading);
       setHistory(saveReadingToHistory(reading));
       setStage('result');
@@ -153,6 +156,7 @@ export function App() {
         {stage === 'result' && currentReading && (
           <ReadingResult
             reading={currentReading}
+            scanVisionUrl={scanVisionUrl}
             onChangeHumorMode={handleSwitchHumorModeOnResult}
             onScanAgain={handleScanAgain}
             onScanOtherHand={handleScanOtherHand}
@@ -165,6 +169,7 @@ export function App() {
         items={history}
         onClose={() => setHistoryOpen(false)}
         onSelect={(entry) => {
+          setScanVisionUrl(undefined);
           setCurrentReading(entry.reading);
           setHandSide(entry.handSide);
           setHumorMode(entry.humorMode);
