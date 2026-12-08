@@ -45,6 +45,17 @@ export interface PalmFeatures {
   creaseDensity: number;
   /** Detected lines in normalized image coordinates */
   lines: DetectedLine[];
+  /** 21 MediaPipe hand landmarks (normalized), when a hand was detected */
+  landmarks?: NormalizedPoint[];
+  /** Hand side derived from landmark geometry (assumes the palm faces the camera) */
+  detectedHandSide?: HandSide;
+  /** Measured hand proportions, when landmarks are available */
+  geometry?: {
+    /** Palm length (wrist → middle knuckle) / palm width (index → pinky knuckle) */
+    palmRatio: number;
+    /** Middle finger length / palm length */
+    fingerRatio: number;
+  };
 }
 
 export interface LineReading {

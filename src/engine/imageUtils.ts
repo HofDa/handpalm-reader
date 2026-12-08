@@ -6,9 +6,11 @@ import type { PixelBuffer } from './palmVision';
  */
 export async function prepareImageForAnalysis(
   sourceUrl: string,
-  analysisMaxDim = 280
+  analysisMaxDim = 360
 ): Promise<{
   buffer: PixelBuffer;
+  /** Display-size canvas, also used for hand landmark detection */
+  previewCanvas: HTMLCanvasElement;
   previewDataUrl: string;
   thumbnailDataUrl: string;
 }> {
@@ -55,6 +57,7 @@ export async function prepareImageForAnalysis(
       width: aw,
       height: ah,
     },
+    previewCanvas,
     previewDataUrl,
     thumbnailDataUrl,
   };

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { History, Sparkles } from 'lucide-react';
 import type { HandSide, HumorMode, PalmReading, SavedReadingSummary } from './types/palm';
 import { prepareImageForAnalysis } from './engine/imageUtils';
 import { analyzePalmPixels } from './engine/palmVision';
+import { detectHandLandmarks, preloadHandLandmarker } from './engine/handLandmarks';
 import { generatePalmReading } from './engine/readingGenerator';
 import {
   clearSavedReadings,
@@ -27,6 +28,11 @@ export function App() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string>('');
 
+  // Load the hand model in the background while the user frames their hand.
+  useEffect(() => {
+    preloadHandLandmarker();
+  }, []);
+
   const handleCapture = async (imageDataUrl: string) => {
     setErrorMsg('');
     setCapturedPreview(imageDataUrl);
@@ -35,9 +41,12 @@ export function App() {
     try {
       const startTime = performance.now();
       const prepared = await prepareImageForAnalysis(imageDataUrl);
-      const features = analyzePalmPixels(prepared.buffer, handSide);
+      const landmarks = await detectHandLandmarks(prepared.previewCanvas);
+      const features = analyzePalmPixels(prepared.buffer, handSide, landmarks);
+      const side = features.detectedHandSide ?? handSide;
+      if (side !== handSide) setHandSide(side);
       const reading = generatePalmReading(features, {
-        handSide,
+        handSide: side,
         humorMode,
         imageDataUrl: prepared.previewDataUrl,
         thumbnailDataUrl: prepared.thumbnailDataUrl,

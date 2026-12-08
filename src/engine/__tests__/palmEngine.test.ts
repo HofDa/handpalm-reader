@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { analyzePalmPixels, assessFrameQuality, type PixelBuffer } from '../palmVision';
+import {
+  analyzePalmPixels,
+  assessFrameQuality,
+  handGeometry,
+  handSideFromLandmarks,
+  palmQuadFromLandmarks,
+  type PixelBuffer,
+} from '../palmVision';
+import type { NormalizedPoint } from '../../types/palm';
 import { generatePalmReading } from '../readingGenerator';
 
 /**
@@ -110,6 +118,68 @@ describe('palmVision engine', () => {
     const fA = analyzePalmPixels(createSyntheticPalmBuffer('a'), 'right');
     const fB = analyzePalmPixels(createSyntheticPalmBuffer('b'), 'right');
     expect(fA.fingerprint).not.toBe(fB.fingerprint);
+  });
+});
+
+/**
+ * Synthetic landmarks of a right palm facing the camera, fingers up (thumb on the right),
+ * optionally rotated around the palm centre.
+ */
+function rightPalmLandmarks(rotationDeg = 0, mirror = false): NormalizedPoint[] {
+  const base: Array<[number, number]> = Array.from({ length: 21 }, () => [0.5, 0.5]);
+  base[0] = [0.5, 0.85]; // wrist
+  base[1] = [0.65, 0.78];
+  base[2] = [0.72, 0.68];
+  base[3] = [0.78, 0.58];
+  base[4] = [0.82, 0.5];
+  base[5] = [0.62, 0.45]; // index MCP
+  base[9] = [0.5, 0.43]; // middle MCP
+  base[10] = [0.5, 0.32];
+  base[11] = [0.5, 0.24];
+  base[12] = [0.5, 0.17];
+  base[13] = [0.4, 0.45];
+  base[17] = [0.3, 0.48]; // pinky MCP
+  const a = (rotationDeg * Math.PI) / 180;
+  return base.map(([x, y]) => {
+    const mx = mirror ? 1 - x : x;
+    const dx = mx - 0.5;
+    const dy = y - 0.5;
+    return {
+      x: 0.5 + dx * Math.cos(a) - dy * Math.sin(a),
+      y: 0.5 + dx * Math.sin(a) + dy * Math.cos(a),
+    };
+  });
+}
+
+describe('hand landmark geometry', () => {
+  it('detects right and left palms at any rotation', () => {
+    for (const deg of [0, 35, 90, -60, 170]) {
+      expect(handSideFromLandmarks(rightPalmLandmarks(deg))).toBe('right');
+      expect(handSideFromLandmarks(rightPalmLandmarks(deg, true))).toBe('left');
+    }
+  });
+
+  it('builds a palm quad with the thumb side at u = 0', () => {
+    const q = palmQuadFromLandmarks(rightPalmLandmarks(), 100, 100);
+    // Right palm: thumb on the right, so thumb-side corners have larger x.
+    expect(q[0].x).toBeGreaterThan(q[1].x);
+    expect(q[3].x).toBeGreaterThan(q[2].x);
+    // Finger base above the wrist edge.
+    expect(q[0].y).toBeLessThan(q[3].y);
+  });
+
+  it('measures palm and finger proportions', () => {
+    const g = handGeometry(rightPalmLandmarks());
+    expect(g.palmRatio).toBeGreaterThan(0.8);
+    expect(g.fingerRatio).toBeGreaterThan(0.5);
+  });
+
+  it('uses landmarks for line placement and hand side', () => {
+    const f = analyzePalmPixels(createSyntheticPalmBuffer('a'), 'left', rightPalmLandmarks(20));
+    expect(f.detectedHandSide).toBe('right');
+    expect(f.landmarks).toHaveLength(21);
+    expect(f.geometry).toBeDefined();
+    expect(f.lines).toHaveLength(5);
   });
 });
 

@@ -917,6 +917,27 @@ button {
   color: var(--text-muted);
 }
 
+.detection-note {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.detection-note.ok {
+  color: #9ff5d6;
+  background: rgba(62, 240, 180, 0.08);
+  border: 1px solid rgba(62, 240, 180, 0.3);
+}
+
+.detection-note.warn {
+  color: #ffd59a;
+  background: rgba(244, 201, 93, 0.08);
+  border: 1px solid rgba(244, 201, 93, 0.35);
+}
+
 /* Panels */
 .panel-card {
   width: 100%;

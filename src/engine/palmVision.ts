@@ -463,11 +463,88 @@ function sampleQuadratic(
   return out;
 }
 
+interface Pt {
+  x: number;
+  y: number;
+}
+
+const sub2 = (a: Pt, b: Pt): Pt => ({ x: a.x - b.x, y: a.y - b.y });
+const add2 = (a: Pt, b: Pt): Pt => ({ x: a.x + b.x, y: a.y + b.y });
+const mul2 = (a: Pt, k: number): Pt => ({ x: a.x * k, y: a.y * k });
+const dist2 = (a: Pt, b: Pt): number => Math.hypot(a.x - b.x, a.y - b.y);
+
+function toPixels(landmarks: NormalizedPoint[], width: number, height: number): Pt[] {
+  return landmarks.map((p) => ({ x: p.x * width, y: p.y * height }));
+}
+
+/**
+ * Left or right hand from landmark geometry, assuming the palm faces the camera.
+ * Works for any rotation: compares the index→pinky direction with the knuckles→wrist direction.
+ */
+export function handSideFromLandmarks(
+  landmarks: NormalizedPoint[],
+  width = 1,
+  height = 1
+): HandSide {
+  const p = toPixels(landmarks, width, height);
+  const across = sub2(p[17], p[5]); // index knuckle → pinky knuckle
+  const down = sub2(p[0], p[9]); // middle knuckle → wrist
+  const cross = across.x * down.y - across.y * down.x;
+  // Right palm facing the viewer: thumb on the right, so index→pinky points left → negative cross.
+  return cross < 0 ? 'right' : 'left';
+}
+
+/** Measured hand proportions used for the classical element (hand shape) classification. */
+export function handGeometry(
+  landmarks: NormalizedPoint[],
+  width = 1,
+  height = 1
+): { palmRatio: number; fingerRatio: number } {
+  const p = toPixels(landmarks, width, height);
+  const palmLength = dist2(p[0], p[9]);
+  const palmWidth = Math.max(1e-6, dist2(p[5], p[17]));
+  const fingerLength = dist2(p[9], p[10]) + dist2(p[10], p[11]) + dist2(p[11], p[12]);
+  return {
+    palmRatio: palmLength / palmWidth,
+    fingerRatio: fingerLength / Math.max(1e-6, palmLength),
+  };
+}
+
+/**
+ * Palm quad in pixels: [thumb-side top, pinky-side top, pinky-side bottom, thumb-side bottom].
+ * u runs thumb (0) → pinky (1); v runs finger base (0) → wrist (1).
+ */
+export function palmQuadFromLandmarks(
+  landmarks: NormalizedPoint[],
+  width: number,
+  height: number
+): [Pt, Pt, Pt, Pt] {
+  const p = toPixels(landmarks, width, height);
+  const across = sub2(p[17], p[5]);
+  const thumbTop = sub2(p[5], mul2(across, 0.12));
+  const pinkyTop = add2(p[17], mul2(across, 0.14));
+  const top = sub2(pinkyTop, thumbTop);
+  // The wrist landmark sits roughly in the middle of the palm's lower edge.
+  const pinkyBottom = add2(p[0], mul2(top, 0.5));
+  const thumbBottom = sub2(p[0], mul2(top, 0.5));
+  return [thumbTop, pinkyTop, pinkyBottom, thumbBottom];
+}
+
+function bilinear(q: [Pt, Pt, Pt, Pt], u: number, v: number): Pt {
+  const top = add2(q[0], mul2(sub2(q[1], q[0]), u));
+  const bottom = add2(q[3], mul2(sub2(q[2], q[3]), u));
+  return add2(top, mul2(sub2(bottom, top), v));
+}
+
 /**
  * Main palm computer-vision analyzer.
  * Pure & deterministic: runs on any RGBA pixel buffer in ~15-35ms.
  */
-export function analyzePalmPixels(buf: PixelBuffer, handSide: HandSide): PalmFeatures {
+export function analyzePalmPixels(
+  buf: PixelBuffer,
+  handSide: HandSide,
+  landmarks?: NormalizedPoint[] | null
+): PalmFeatures {
   const { data, width, height } = buf;
   const n = width * height;
   const gray = new Float32Array(n);
@@ -486,7 +563,26 @@ export function analyzePalmPixels(buf: PixelBuffer, handSide: HandSide): PalmFea
   }
 
   const brightness = n > 0 ? lumSum / (n * 255) : 0.5;
-  const { box, skinCoverage, aspectRatio } = findPalmBox(skinMask, width, height);
+  const skinBox = findPalmBox(skinMask, width, height);
+  const skinCoverage = skinBox.skinCoverage;
+  const hasHand = !!landmarks && landmarks.length >= 21;
+  const quad = hasHand ? palmQuadFromLandmarks(landmarks!, width, height) : null;
+  const geometry = hasHand ? handGeometry(landmarks!, width, height) : undefined;
+  const detectedHandSide = hasHand ? handSideFromLandmarks(landmarks!, width, height) : undefined;
+  const aspectRatio = geometry ? geometry.palmRatio : skinBox.aspectRatio;
+  let box = skinBox.box;
+  if (quad) {
+    const xs = quad.map((q) => q.x);
+    const ys = quad.map((q) => q.y);
+    const x0 = clamp(Math.floor(Math.min(...xs)), 0, width - 24);
+    const y0 = clamp(Math.floor(Math.min(...ys)), 0, height - 24);
+    box = {
+      x0,
+      y0,
+      x1: clamp(Math.ceil(Math.max(...xs)), x0 + 24, width),
+      y1: clamp(Math.ceil(Math.max(...ys)), y0 + 24, height),
+    };
+  }
   const creaseMap = buildCreaseMap(gray, skinMask, width, height);
 
   // Compute crease density & perceptual hash inside the palm box
@@ -526,9 +622,11 @@ export function analyzePalmPixels(buf: PixelBuffer, handSide: HandSide): PalmFea
   // Map normalized palm-box coords (u, v) to pixel coords.
   // For a right palm facing the camera, thumb is on the RIGHT (u ~ 1);
   // for a left palm facing the camera, thumb is on the LEFT (u ~ 0).
+  // With landmarks, the palm quad already knows where the thumb is, at any rotation.
   const bw = box.x1 - box.x0;
   const bh = box.y1 - box.y0;
   const mapPoint = (uThumbFromZero: number, v: number) => {
+    if (quad) return bilinear(quad, uThumbFromZero, v);
     const u = handSide === 'left' ? uThumbFromZero : 1 - uThumbFromZero;
     return {
       x: box.x0 + u * bw,
@@ -536,7 +634,10 @@ export function analyzePalmPixels(buf: PixelBuffer, handSide: HandSide): PalmFea
     };
   };
 
-  const band = clamp(Math.round(Math.min(bw, bh) * 0.11), 6, 18);
+  const palmSize = quad
+    ? Math.min(dist2(quad[0], quad[1]), dist2(quad[0], quad[3]))
+    : Math.min(bw, bh);
+  const band = clamp(Math.round(palmSize * 0.11), 6, 22);
 
   // Define the 5 anatomical corridors (u=0 is thumb side, u=1 is pinky side)
   const specs: Array<{
@@ -608,7 +709,8 @@ export function analyzePalmPixels(buf: PixelBuffer, handSide: HandSide): PalmFea
     const confidence = clamp((snr - 0.85) * 0.65, 0.25, 0.98);
 
     // Combine real visual signal with subtle deterministic tie-breaker from fingerprint
-    const jitter = ((hash >>> (idx * 5)) & 15) - 7;
+    // Without landmarks the corridor is only a guess, so a small deterministic tie-breaker is mixed in.
+    const jitter = hasHand ? 0 : ((hash >>> (idx * 5)) & 15) - 7;
     const depthScore = Math.round(clamp(traced.meanStrength * 220 + confidence * 30 + jitter, 22, 99));
     const lengthScore = Math.round(clamp(traced.activeRatio * 92 + 12 + jitter * 0.6, 25, 99));
     const curvatureScore = Math.round(clamp(traced.curvature * 95 + 14 + jitter * 0.5, 15, 98));
@@ -625,9 +727,15 @@ export function analyzePalmPixels(buf: PixelBuffer, handSide: HandSide): PalmFea
     };
   });
 
-  // Determine classical palm element from aspectRatio + creaseDensity
+  // Classical element: palm shape (long vs. square) and finger length.
+  // Feuer = long palm + short fingers, Wasser = long palm + long fingers,
+  // Erde = square palm + short fingers, Luft = square palm + long fingers.
   let element: PalmElement;
-  if (aspectRatio >= 1.38) {
+  if (geometry) {
+    const longPalm = geometry.palmRatio >= 1.3;
+    const longFingers = geometry.fingerRatio >= 0.95;
+    element = longPalm ? (longFingers ? 'wasser' : 'feuer') : longFingers ? 'luft' : 'erde';
+  } else if (aspectRatio >= 1.38) {
     element = creaseDensity >= 55 ? 'wasser' : 'feuer';
   } else {
     element = creaseDensity >= 55 ? 'luft' : 'erde';
@@ -642,5 +750,6 @@ export function analyzePalmPixels(buf: PixelBuffer, handSide: HandSide): PalmFea
     element,
     creaseDensity,
     lines,
+    ...(hasHand ? { landmarks: landmarks!, detectedHandSide, geometry } : {}),
   };
 }

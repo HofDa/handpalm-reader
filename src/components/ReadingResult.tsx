@@ -127,6 +127,12 @@ export function ReadingResult({
           <Hand size={15} className={reading.handSide === 'left' ? 'flip-h' : ''} />
           <span>{reading.handSideNote}</span>
         </div>
+
+        <div className={`detection-note ${reading.features.landmarks ? 'ok' : 'warn'}`}>
+          {reading.features.landmarks
+            ? '✓ Hand erkannt – die Linien wurden an deiner Hand ausgerichtet.'
+            : '⚠ Keine Hand erkannt – die Linien folgen einer Standard-Schablone. Für eine echte Lesung: offene Handfläche, gutes Licht.'}
+        </div>
       </section>
 
       {/* Interactive Hand Map + Line Spotlight */}
