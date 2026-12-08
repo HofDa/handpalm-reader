@@ -31,7 +31,7 @@ export function ScanAnimation({ imageDataUrl }: ScanAnimationProps) {
       <div className="scan-status-box">
         <div className="scan-badge">
           <Sparkles size={16} className="spin-slow" />
-          <span>Die Wahrsagerin liest…</span>
+          <span>Die Hand wird gelesen…</span>
         </div>
         <p className="scan-funny-msg">{SCAN_MESSAGES[msgIndex]}</p>
       </div>

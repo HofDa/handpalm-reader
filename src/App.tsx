@@ -55,7 +55,7 @@ export function App() {
       setStage('result');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch {
-      setErrorMsg('Die Linien bleiben verschleiert, Kind. Zeig mir deine Hand noch einmal.');
+      setErrorMsg('Die Linien sind nicht klar zu lesen. Bitte noch ein Foto bei gutem Licht.');
       setStage('scan');
     }
   };

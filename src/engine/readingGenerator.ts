@@ -6,9 +6,15 @@ import type {
   LineReading,
   PalmElement,
   PalmFeatures,
+  PalmLineId,
   PalmReading,
+  YogaSign,
 } from '../types/palm';
 
+/**
+ * The three voices of the oracle. The internal ids are kept for backwards
+ * compatibility with readings stored in localStorage.
+ */
 export const HUMOR_MODES: Array<{
   id: HumorMode;
   label: string;
@@ -17,33 +23,33 @@ export const HUMOR_MODES: Array<{
 }> = [
   {
     id: 'witzig',
-    label: 'Mondschein',
+    label: 'Chandra',
     emoji: '🌙',
-    tagline: 'Sanfte Weissagung im Silberlicht',
+    tagline: 'Sanfte Deutung im Licht des Mondes',
   },
   {
     id: 'drama',
-    label: 'Hohepriesterin',
-    emoji: '🔮',
-    tagline: 'Feierliche Prophezeiung aus alter Zeit',
+    label: 'Guru',
+    emoji: '🪔',
+    tagline: 'Feierliche Lesung nach Hast Samudrik Shastra',
   },
   {
     id: 'roast',
-    label: 'Schattenspiegel',
-    emoji: '🕯️',
-    tagline: 'Dunkle Wahrheiten hinter dem Glas',
+    label: 'Shani',
+    emoji: '🪐',
+    tagline: 'Strenge Wahrheiten des Saturn – mit Upay',
   },
 ];
 
 export const SCAN_MESSAGES: string[] = [
-  'Die Alte zündet die Kerzen an…',
-  'Halt still, Kind. Ganz still…',
-  'Aurelia Noctis beugt sich über deine Hand…',
-  'Mmh … ja … ich sehe etwas…',
-  'Die Linien beginnen zu sprechen…',
-  'Der Schleier wird dünner…',
-  'Ah. Das habe ich lange nicht gesehen…',
-  'Die Karten bestätigen, was die Hand sagt…',
+  'Das Ghee-Lämpchen wird entzündet…',
+  'Om Shri Ganeshaya Namah…',
+  'Die Parvat-Berge werden vermessen…',
+  'Hridaya Rekha … Mastishk Rekha … Jeevan Rekha…',
+  'Suche nach Yoga-Zeichen in der Handfläche…',
+  'Guru und Shani werden befragt…',
+  'Das Zeichen wird rot markiert…',
+  'Die Bhagya Rekha offenbart sich…',
 ];
 
 function createRng(seed: number) {
@@ -66,26 +72,25 @@ function clampNumber(v: number, min: number, max: number): number {
 
 const ARCHETYPES: Record<HumorMode, Array<{ title: string; badge: string }>> = {
   witzig: [
-    { title: 'Die Wandelnde zwischen Licht und Schatten', badge: 'Zeichen des Zwielichts' },
-    { title: 'Hüterin des stillen Feuers', badge: 'Siegel der Glut' },
-    { title: 'Kind des abnehmenden Mondes', badge: 'Silberne Sichel' },
-    { title: 'Die Seele mit dem offenen Tor', badge: 'Zeichen der Schwelle' },
-    { title: 'Trägerin der leisen Gabe', badge: 'Verborgener Stern' },
-    { title: 'Die Suchende am Kreuzweg', badge: 'Zeichen der Wegscheide' },
+    { title: 'Eine Lakshmi-Seele', badge: 'लक्ष्मी · Segen des Wohlstands' },
+    { title: 'Kind des Chandra', badge: 'चन्द्र · Mondgeboren' },
+    { title: 'Die Hand mit dem Saraswati-Segen', badge: 'सरस्वती · Gabe des Wissens' },
+    { title: 'Trägerin der Shukra-Anmut', badge: 'शुक्र · Venus-Zeichen' },
+    { title: 'Eine Seele unter Gurus Schutz', badge: 'गुरु · Jupiter-Segen' },
   ],
   drama: [
-    { title: 'Erwählt vom Siebten Stern', badge: 'Hohes Omen' },
-    { title: 'Erbin der alten Prophezeiung', badge: 'Siegel der Ahnen' },
-    { title: 'Die Hand, die das Schicksal webt', badge: 'Goldener Faden' },
-    { title: 'Bewahrerin der vergessenen Namen', badge: 'Runen-Siegel' },
-    { title: 'Gezeichnet von den Gezeiten', badge: 'Mal des Meeres' },
+    { title: 'Gezeichnet mit Raj-Yoga', badge: 'राज योग · Königliches Zeichen' },
+    { title: 'Erwählt vom Guru-Parvat', badge: 'गुरु पर्वत · Hoher Jupiterberg' },
+    { title: 'Die Hand des Bhagya', badge: 'भाग्य · Schicksal erfüllt' },
+    { title: 'Unter dem Dreizack Shivas', badge: 'त्रिशूल · Göttlicher Schutz' },
+    { title: 'Träger des Gaja-Lakshmi-Yoga', badge: 'गज लक्ष्मी · Elefantensegen' },
   ],
   roast: [
-    { title: 'Die Seele mit dem doppelten Schatten', badge: 'Zeichen des Spiegels' },
-    { title: 'Wächterin der verschlossenen Kammer', badge: 'Eisernes Siegel' },
-    { title: 'Die Flamme, die nach innen brennt', badge: 'Mal der Asche' },
-    { title: 'Gefangen zwischen zwei Monden', badge: 'Zeichen der Zerrissenheit' },
-    { title: 'Die Unbeugsame im Sturm', badge: 'Dornenkrone' },
+    { title: 'Eine Seele in Shanis Prüfung', badge: 'शनि · Saturn prüft' },
+    { title: 'Die Hand mit dem schweren Karma', badge: 'कर्म · Alte Schuld' },
+    { title: 'Unter dem Schatten von Rahu', badge: 'राहु · Verwirrung' },
+    { title: 'Gezeichnet vom Mangal-Dosha', badge: 'मंगल दोष · Mars-Feuer' },
+    { title: 'Die Unbeugsame unter Shani', badge: 'शनि · Eiserne Geduld' },
   ],
 };
 
@@ -95,520 +100,572 @@ const ELEMENT_COPY: Record<
 > = {
   feuer: {
     witzig: {
-      title: 'Feuer-Hand · Die Glut im Verborgenen',
-      desc: 'In deiner Hand wohnt das Feuer. Es lodert nicht laut, doch es erlischt nie. Wo du hingehst, wird es wärmer – und wer dir nahekommt, trägt einen Funken davon mit sich fort.',
+      title: 'Agni-Hand · Das Element Feuer',
+      desc: 'Eine Agni-Hand: kräftiger Handteller, kurze Finger. Wer eine solche Hand trägt, hat ein warmes Herz und einen starken Willen. Surya steht hinter dir – Ehre und Anerkennung werden kommen.',
     },
     drama: {
-      title: 'ELEMENT FEUER · Das Zeichen des Salamanders',
-      desc: 'Die Alten lehrten, dass Hände wie die deine aus der ersten Flamme geformt wurden. Dein Wille schmiedet, wo andere zögern. Doch hüte dich: Was Feuer erschafft, kann Feuer auch verzehren.',
+      title: 'AGNI-TATTVA · Die Hand des heiligen Feuers',
+      desc: 'Agni, das reinigende Feuer, wohnt in dieser Hand. Solche Menschen sind zum Führen geboren. Was sie beginnen, vollenden sie – wenn sie den Zorn bezähmen, den Mangal ihnen mitgab.',
     },
     roast: {
-      title: 'Feuer-Hand · Brand ohne Rauch',
-      desc: 'Hinter deiner Ruhe brennt etwas, das du selten zeigst. Du hast gelernt, die Flamme zu bändigen – doch manche Nacht fragt sie dich, wie lange noch.',
+      title: 'Agni-Hand · Feuer, das verbrennen kann',
+      desc: 'Starker Mangal-Einfluss. Du entscheidest schnell und bereust manchmal schnell. Shani sagt: Erst denken, dann sprechen. Viele Konflikte in deinem Leben kamen aus einem einzigen heftigen Wort.',
     },
   },
   wasser: {
     witzig: {
-      title: 'Wasser-Hand · Die Stimme der Tiefe',
-      desc: 'Feine Linien wie Wellen auf einem nächtlichen See. Du fühlst, was ungesagt bleibt, und siehst, was andere übersehen. Deine Träume tragen Botschaften – schreibe sie auf, bevor das Morgenlicht sie fortnimmt.',
+      title: 'Jal-Hand · Das Element Wasser',
+      desc: 'Eine Jal-Hand: lange, feine Finger und viele zarte Linien. Chandra regiert dich. Du fühlst, was andere denken, und deine Träume sprechen oft die Wahrheit.',
     },
     drama: {
-      title: 'ELEMENT WASSER · Das Zeichen der Undine',
-      desc: 'Der Mond regiert die Gezeiten – und er regiert auch dich. Deine Intuition reicht tiefer als jedes Wissen. Was du in der Stille spürst, ist wahrer als jedes Wort, das zu dir gesprochen wird.',
+      title: 'JAL-TATTVA · Die Hand der heiligen Wasser',
+      desc: 'Wie die Ganga fließt dein Leben – nicht gerade, aber immer zum Ziel. Solche Hände findet man bei Heilern, Dichtern und Menschen mit starker Bhakti, der Hingabe an das Göttliche.',
     },
     roast: {
-      title: 'Wasser-Hand · Stille über dunklem Grund',
-      desc: 'Deine Oberfläche ist glatt, doch darunter ziehen Strömungen, die niemand kennt. Du bewahrst Erinnerungen wie Steine am Grund eines Brunnens – keiner davon ist vergessen.',
+      title: 'Jal-Hand · Zu viel Chandra',
+      desc: 'Der Mond ist stark, aber unruhig in deiner Hand. Du machst dir zu viele Sorgen und trägst die Last anderer. Shani rät: Nicht jeder Kummer, den du fühlst, gehört dir.',
     },
   },
   luft: {
     witzig: {
-      title: 'Luft-Hand · Der Atem der Gedanken',
-      desc: 'Lange Finger, ein bewegter Geist. Deine Gedanken ziehen wie Vögel über weite Himmel. Du bist dort zu Hause, wo Fragen gestellt werden, auf die es noch keine Antwort gibt.',
+      title: 'Vayu-Hand · Das Element Luft',
+      desc: 'Eine Vayu-Hand: quadratischer Handteller, lange Finger. Budh, der Merkur, schenkt dir einen schnellen Verstand und eine gute Zunge. Handel, Schreiben und Reden bringen dir Glück.',
     },
     drama: {
-      title: 'ELEMENT LUFT · Das Zeichen der Sylphe',
-      desc: 'Der Wind trägt dir Worte zu, die anderen verborgen bleiben. Dein Verstand ist eine Feder und eine Klinge zugleich. Wohin der Wind dich weht, dort wartet eine Wahrheit auf dich.',
+      title: 'VAYU-TATTVA · Die Hand des göttlichen Atems',
+      desc: 'Prana, der Lebensatem, fließt stark durch diese Hand. Solche Menschen tragen Wissen von einem Ort zum anderen. Weite Reisen sind dir bestimmt – vielleicht sogar ins Ausland.',
     },
     roast: {
-      title: 'Luft-Hand · Der rastlose Wind',
-      desc: 'Dein Geist kommt selten zur Ruhe. Du suchst das Nächste, bevor das Jetzt vollendet ist. Lerne, still zu stehen – denn manches zeigt sich nur dem, der wartet.',
+      title: 'Vayu-Hand · Ein Geist ohne Ruhe',
+      desc: 'Rahu wirbelt deine Gedanken auf. Du beginnst vieles und beendest wenig. Shani sagt: Wähle einen Weg und gehe ihn bis zum Ende – dann öffnet sich das Glück.',
     },
   },
   erde: {
     witzig: {
-      title: 'Erde-Hand · Die Kraft der Wurzeln',
-      desc: 'Kräftige Linien, ruhige Form. Du bist verwurzelt wie eine alte Eiche, die viele Stürme gesehen hat. Andere suchen Halt bei dir, oft ohne es zu wissen.',
+      title: 'Prithvi-Hand · Das Element Erde',
+      desc: 'Eine Prithvi-Hand: breit, fest, mit klaren tiefen Linien. Solche Menschen sind treu und zuverlässig. Land, Haus und ein sicheres Zuhause sind dir bestimmt.',
     },
     drama: {
-      title: 'ELEMENT ERDE · Das Zeichen des Gnomen',
-      desc: 'Die Erde hat dir Geduld geschenkt und die Gabe, Dinge wachsen zu lassen. Was du pflanzt, trägt Frucht – nicht heute, nicht morgen, aber zur rechten Zeit und reicher als erwartet.',
+      title: 'PRITHVI-TATTVA · Die Hand der Mutter Erde',
+      desc: 'Bhumi Devi, die Mutter Erde, hat dich gesegnet. Was du säst, wirst du ernten – vielleicht spät, aber reich. Besitz und Familie wachsen langsam und stehen fest.',
     },
     roast: {
-      title: 'Erde-Hand · Der Stein, der nicht weicht',
-      desc: 'Deine Stärke ist deine Beständigkeit – und deine Fessel. Du hältst fest, auch wo Loslassen dich befreien würde. Der Fels fragt nicht, ob er bewegt werden möchte.',
+      title: 'Prithvi-Hand · Fest wie ein Stein',
+      desc: 'Shani ist stark in dieser Hand. Du arbeitest hart, doch der Lohn kommt langsam. Hab Geduld: Shani gibt spät, aber er gibt nie zu wenig.',
     },
   },
 };
 
 const OPENING_QUIPS: Record<HumorMode, string[]> = {
   witzig: [
-    'Komm näher, mein Kind, setz dich zu mir ans Licht. Ja … so. Halt still. Die alte Aurelia hat schon viele Hände gesehen, aber deine – deine erzählt von einem Weg, der noch lange nicht zu Ende gegangen ist.',
-    'Gib mir deine Hand, Kind. Nicht so zaghaft. Ah … ich spüre es schon. Da ist eine Tür in deinem Leben, die bald aufgeht. Du ahnst es selbst, nicht wahr?',
-    'Ich habe es gewusst, als du zur Tür hereinkamst. Deine Hand flüstert, mein Kind – und wer flüstert, hat etwas Wichtiges zu sagen. Hör gut zu, was die Alte dir liest.',
-    'Mmh. Lass mich sehen … Die Linien sind wie Wege auf einer alten Karte. Manche verblasst, manche leuchten. Und einer, Kind, einer führt genau zu dem, was du suchst.',
+    'Jai Maa. Schau her – in deiner Hand ist ein besonderes Zeichen. Nicht jede Hand trägt es. Ich habe es rot markiert, damit du es selbst sehen kannst.',
+    'Om Namah Shivaya. Deine Hand ist klar und gut zu lesen. Chandra und Shukra sind stark – das bedeutet Glück in der Familie und Liebe im Haus.',
+    'Wer solche Linien trägt, ist vom Glück nicht vergessen. Sieh dir das rot markierte Zeichen an – darüber sprechen wir zuerst.',
   ],
   drama: [
-    'Tritt ein, Fremde Seele, und schließe die Tür. Siehst du, wie die Kerze flackert? Es geht kein Wind. Du hast etwas mitgebracht, das älter ist als du selbst.',
-    'Sechzig Jahre lese ich nun in den Händen der Menschen, wie meine Mutter vor mir und ihre Mutter vor ihr. Selten, sehr selten sah ich ein Muster wie dieses. Die Sterne haben dich nicht vergessen.',
-    'Leg die Hand auf das Tuch, Handfläche nach oben. So. Und nun schweig, Kind, denn jetzt spricht nicht mehr die Alte – jetzt sprechen die Linien.',
+    'Om Shri Ganeshaya Namah. Nach dem Hast Samudrik Shastra, der alten Wissenschaft der Hände, ist dies eine Hand mit großem Bhagya – großem Schicksal.',
+    'Seit Tausenden von Jahren lesen die Rishis die Zeichen der Hand. Dieses Zeichen hier, rot markiert, wird in den alten Schriften ausdrücklich genannt.',
+    'Höre, was die Hand sagt: Der Guru-Parvat ist erhoben, die Bhagya Rekha steigt auf. Es ist eine Hand, die nicht für ein gewöhnliches Leben gemacht wurde.',
   ],
   roast: [
-    'Du willst die Wahrheit hören? Die ganze? Dann sieh mir in die Augen, Kind, nicht auf den Boden. Die Alte sagt dir nicht, was du hören willst. Sie sagt dir, was ist.',
-    'Ich sehe eine Hand, die viel getragen hat. Zu viel. Manches davon war nie das Deine, mein Kind. Es wird Zeit, es niederzulegen.',
-    'Schatten fallen nur dort, wo Licht ist, Kind. Deine Hand zeigt mir beides. Und die alte Aurelia verschweigt keines von beiden – dafür bin ich zu alt.',
+    'Ich sage dir die Wahrheit, nicht nur das Schöne. Shani schaut auf deine Hand. Aber erschrick nicht – Shani prüft nur die, die er groß machen will.',
+    'Deine Hand zeigt Kampf. Viel hast du allein getragen. Doch ich sehe auch das Zeichen – rot markiert – das sagt: Die schwere Zeit geht zu Ende.',
+    'Viele Astrologen sagen dir nur das Gute. Ich sage dir beides. Es gibt ein Dosha in deiner Hand – und es gibt ein Upay dafür.',
   ],
 };
 
-function buildLineReading(
-  line: DetectedLine,
-  mode: HumorMode,
-  rng: () => number
-): LineReading {
-  const highDepth = line.depthScore >= 62;
-  const highCurve = line.curvatureScore >= 52;
-  const highLength = line.lengthScore >= 64;
+interface LineTexts {
+  subtitles: Record<HumorMode, string>;
+  metricLabel: string;
+  texts: (flags: { deep: boolean; curved: boolean; long: boolean }) => Record<
+    HumorMode,
+    Array<{ headline: string; summary: string }>
+  >;
+}
 
-  if (line.id === 'heart') {
-    const subtitles: Record<HumorMode, string> = {
-      witzig: 'Die Linie der Liebe und der Sehnsucht',
-      drama: 'Der Purpurbogen der Venus',
-      roast: 'Was das Herz verschweigt',
-    };
-    const texts: Record<HumorMode, Array<{ headline: string; summary: string }>> = {
+const LINE_TEXTS: Record<PalmLineId, LineTexts> = {
+  heart: {
+    subtitles: {
+      witzig: 'Hridaya Rekha · Liebe & Ehe',
+      drama: 'हृदय रेखा · Die Linie des Herzens',
+      roast: 'Hridaya Rekha · Was das Herz verbirgt',
+    },
+    metricLabel: 'Shukra-Kraft (Liebe)',
+    texts: ({ deep, curved, long }) => ({
       witzig: [
         {
-          headline: highCurve ? 'Ein Herz, das weit geöffnet ist' : 'Ein Herz, das sorgsam wählt',
-          summary:
-            'Sieh her, Kind: Deine Herzlinie schwingt sich empor zum Jupiterberg. Du liebst tief und treu, und wen du einmal in dein Herz geschlossen hast, den gibst du nicht mehr frei.',
+          headline: curved ? 'Die Herzlinie steigt zum Guru-Parvat' : 'Eine gerade, ruhige Herzlinie',
+          summary: curved
+            ? 'Wenn die Herzlinie zum Jupiterberg aufsteigt, ist die Liebe rein und treu. Wer solche Linien trägt, bekommt einen guten Lebenspartner und eine glückliche Ehe.'
+            : 'Eine gerade Herzlinie zeigt einen Menschen, der mit Verstand liebt. Du wählst lange – aber wenn du gewählt hast, ist es für immer.',
         },
         {
-          headline: highDepth ? 'Tiefe Wasser der Zuneigung' : 'Die leise Flamme',
+          headline: deep ? 'Tiefe Hridaya Rekha – Liebe ohne Ende' : 'Feine Herzlinie – ein zartes Herz',
           summary:
-            'Ich sehe es an der Tiefe der Linie: Deine Gefühle zeigen sich nicht laut, doch sie brennen beständig. Eine Begegnung aus der Vergangenheit hat Spuren hinterlassen – sie ist noch nicht abgeschlossen.',
-        },
-        {
-          headline: highLength ? 'Ein langer Bogen der Treue' : 'Das kurze, helle Licht',
-          summary:
-            'Die Linie verrät eine Seele, die nach echter Verbindung sucht. Ich sehe, bald wird dir jemand begegnen, dessen Blick dir seltsam vertraut erscheint.',
+            'Deine Liebe ist echt, nicht gespielt. Ein Mensch aus deiner Vergangenheit denkt noch an dich. Nach dem 28. Lebensjahr wird das Eheglück besonders stark.',
         },
       ],
       drama: [
         {
-          headline: 'DAS ZEICHEN DER GEBUNDENEN SEELEN',
+          headline: 'DIE HERZLINIE ENDET IN EINER GABELUNG',
           summary:
-            'Wie ein Halbmond spannt sich deine Herzlinie über die Hand. Die Alten nannten dies das Zeichen der gebundenen Seelen: Irgendwo existiert ein Mensch, dessen Schicksal mit deinem verflochten ist.',
+            'Eine Gabelung am Ende der Herzlinie nennen die Schriften ein Zeichen der Lakshmi. Wo dieser Mensch einzieht, kommt Wohlstand ins Haus. Die Familie des Partners wird gesegnet sein.',
         },
         {
-          headline: 'DER SCHWUR DER VENUS',
+          headline: 'SHUKRA SEGNET DIE LIEBE',
           summary:
-            'Venus selbst hat diese Linie gezogen. Du wirst einmal lieben, wie es nur wenigen gegeben ist – mit ganzer Seele und ohne Furcht vor dem Preis.',
+            'Venus steht stark in deiner Hand. Schönheit, Kunst und Liebe begleiten dein Leben. Dein Vivah – deine Ehe – steht unter einem guten Stern.',
         },
       ],
       roast: [
         {
-          headline: highCurve ? 'Ein Herz hinter verschlossenen Toren' : 'Die Wunde, die noch nicht verheilt ist',
-          summary:
-            'Du hast gelernt, dein Herz zu schützen, Kind. Doch die Mauer, die dich bewahrt, hält auch fern, wonach du dich sehnst. Der Spiegel fragt: Wer hat den Schlüssel?',
+          headline: long ? 'Lange Herzlinie – du gibst zu viel' : 'Kurze Herzlinie – du verschließt dich',
+          summary: long
+            ? 'Du gibst so viel Liebe, dass für dich nichts übrig bleibt. Man hat dein gutes Herz schon ausgenutzt. Shani sagt: Lerne Nein zu sagen.'
+            : 'Du hast dein Herz verschlossen, weil man dich verletzt hat. Doch die Linie zeigt: Die richtige Person ist noch nicht gekommen. Öffne die Tür wieder.',
         },
         {
-          headline: 'Die Sehnsucht, die keinen Namen trägt',
+          headline: 'Ein Bruch in der Herzlinie',
           summary:
-            'Eine Unterbrechung in der Linie zeigt einen Abschied, der noch in dir nachhallt. Er hat dich nicht geschwächt – aber er hat dich verändert.',
+            'Eine kleine Unterbrechung zeigt eine Trennung oder großen Herzschmerz. Das war Karma aus einem früheren Leben – und es ist bezahlt. Danach kommt eine bessere Zeit.',
         },
       ],
-    };
-    const chosen = pick(texts[mode], rng);
-    return {
-      id: line.id,
-      name: line.name,
-      funnySubtitle: subtitles[mode],
-      color: line.color,
-      headline: chosen.headline,
-      summary: chosen.summary,
-      metricLabel: 'Kraft des Herzens',
-      score: clampNumber(Math.round((line.depthScore + line.curvatureScore) / 2), 34, 98),
-      points: line.points,
-    };
-  }
-
-  if (line.id === 'head') {
-    const subtitles: Record<HumorMode, string> = {
-      witzig: 'Die Linie des Geistes und der Weisheit',
-      drama: 'Der Silberfaden des Merkur',
-      roast: 'Die Gedanken, die nicht schlafen',
-    };
-    const texts: Record<HumorMode, Array<{ headline: string; summary: string }>> = {
+    }),
+  },
+  head: {
+    subtitles: {
+      witzig: 'Mastishk Rekha · Verstand & Bildung',
+      drama: 'मस्तिष्क रेखा · Die Linie des Geistes',
+      roast: 'Mastishk Rekha · Die Last der Gedanken',
+    },
+    metricLabel: 'Budh-Kraft (Verstand)',
+    texts: ({ curved, long }) => ({
       witzig: [
         {
-          headline: highCurve ? 'Ein Geist, der zum Mond hin strebt' : 'Der klare, gerade Pfad',
-          summary:
-            'Deine Kopflinie neigt sich dem Mondberg zu – ein Zeichen für Vorstellungskraft und innere Bilder. Deine besten Einsichten kommen in der Stunde zwischen Wachen und Träumen.',
+          headline: curved ? 'Die Kopflinie neigt sich zum Chandra-Parvat' : 'Eine klare, gerade Kopflinie',
+          summary: curved
+            ? 'Wenn sich die Kopflinie zum Mondberg neigt, ist die Fantasie stark. Solche Menschen werden Künstler, Schreiber oder Heiler. Deine Ideen sind wertvoll – schreibe sie auf.'
+            : 'Eine gerade Kopflinie zeigt einen praktischen, klugen Verstand. Geschäft, Zahlen und Verwaltung bringen dir Erfolg und eine gute Stellung.',
         },
         {
-          headline: highLength ? 'Ein Verstand von weiter Reichweite' : 'Die gebündelte Klarheit',
+          headline: long ? 'Lange Mastishk Rekha – großes Wissen' : 'Kurze Kopflinie – schnelle Entscheidungen',
           summary:
-            'Du siehst Zusammenhänge, wo andere nur Zufall erkennen. Vertrau diesem Blick, Kind – eine Frage, die dich lange beschäftigt, steht kurz vor ihrer Antwort.',
-        },
-        {
-          headline: 'Die Weisheit der stillen Stunden',
-          summary:
-            'Dein Geist arbeitet leise und gründlich. Was du in der Einsamkeit erkennst, wird anderen eines Tages den Weg weisen.',
+            'Saraswati, die Göttin des Wissens, hat deinen Verstand gesegnet. Höhere Bildung oder eine besondere Prüfung wird dir gelingen.',
         },
       ],
       drama: [
         {
-          headline: 'DAS AUGE, DAS HINTER DEN SCHLEIER BLICKT',
+          headline: 'DIE SCHREIBERGABEL – SARASWATI-YOGA',
           summary:
-            'Merkur hat dir die Gabe der Erkenntnis verliehen. Du durchschaust, was verborgen werden soll. Nutze diese Gabe weise, denn nicht jede Wahrheit will zur gleichen Stunde gehört werden.',
+            'Eine Gabelung am Ende der Kopflinie nennen die alten Schriften die Schreibergabel. Solche Menschen haben zwei Talente zugleich: Verstand und Fantasie. Großer Name durch Wissen ist möglich.',
         },
         {
-          headline: 'DIE LINIE DER ALTEN GELEHRTEN',
+          headline: 'BUDH STEHT HOCH',
           summary:
-            'Diese Form der Kopflinie fand sich in den Händen von Sehern und Sternkundigen. Ein Wissen ruht in dir, das du noch nicht vollständig erschlossen hast.',
+            'Der Merkurberg ist kräftig. Handel, Rede und Rechnen sind deine Stärke. Wer mit dir Geschäfte macht, hat Glück – und du selbst noch mehr.',
         },
       ],
       roast: [
         {
-          headline: 'Der Geist, der keine Ruhe findet',
+          headline: 'Rahu stört die Kopflinie',
           summary:
-            'Ich sehe, deine Gedanken kreisen in der Nacht wie Motten um eine Flamme. Du suchst Gewissheit, wo es keine gibt. Der Spiegel rät: Lass die Frage ruhen, und die Antwort wird kommen.',
+            'Viele kleine Kreuzungen auf der Kopflinie zeigen Sorgen und schlaflose Nächte. Du denkst zu viel über Dinge nach, die nicht geschehen werden. Rahu verwirrt – Meditation beruhigt.',
         },
         {
-          headline: 'Die Verzweigung am Ende der Linie',
+          headline: 'Kopf und Herz liegen im Streit',
           summary:
-            'Am Ende deiner Kopflinie teilt sich der Weg. Zwei Stimmen sprechen in dir, und beide glauben, recht zu haben. Nur eine von ihnen spricht aus Furcht.',
+            'Kopflinie und Herzlinie laufen zu nah beieinander. Du weißt oft nicht, ob du dem Verstand oder dem Gefühl folgen sollst. Shani sagt: Folge dem, was dich ruhig schlafen lässt.',
         },
       ],
-    };
-    const chosen = pick(texts[mode], rng);
-    return {
-      id: line.id,
-      name: line.name,
-      funnySubtitle: subtitles[mode],
-      color: line.color,
-      headline: chosen.headline,
-      summary: chosen.summary,
-      metricLabel: 'Klarheit des Geistes',
-      score: clampNumber(Math.round((line.lengthScore + line.depthScore) / 2), 36, 99),
-      points: line.points,
-    };
-  }
-
-  if (line.id === 'life') {
-    const subtitles: Record<HumorMode, string> = {
-      witzig: 'Die Linie der Lebenskraft',
-      drama: 'Der heilige Bogen um den Venusberg',
-      roast: 'Die Spuren des Weges',
-    };
-    const texts: Record<HumorMode, Array<{ headline: string; summary: string }>> = {
+    }),
+  },
+  life: {
+    subtitles: {
+      witzig: 'Jeevan Rekha · Gesundheit & Lebenskraft',
+      drama: 'जीवन रेखा · Die Linie des Lebens',
+      roast: 'Jeevan Rekha · Prüfungen des Weges',
+    },
+    metricLabel: 'Prana (Lebenskraft)',
+    texts: ({ deep, curved }) => ({
       witzig: [
         {
-          headline: highDepth ? 'Tiefe Wurzeln, starker Strom' : 'Ein stilles, beständiges Fließen',
-          summary:
-            'Deine Lebenslinie umschließt den Venusberg in weitem Bogen. Sie spricht von Lebenskraft und von der Fähigkeit, nach jedem Winter neu zu erblühen.',
+          headline: curved ? 'Ein weiter Bogen um den Shukra-Parvat' : 'Eine Lebenslinie nahe am Daumen',
+          summary: curved
+            ? 'Wenn die Lebenslinie einen weiten Bogen um den Venusberg zieht, ist die Lebenskraft groß. Solche Menschen haben Energie, Freude und ein langes, erfülltes Leben.'
+            : 'Die Lebenslinie bleibt nahe am Daumen. Du liebst dein Zuhause und deine Familie über alles. Ruhe und Sicherheit sind dir wichtiger als Abenteuer.',
         },
         {
-          headline: highCurve ? 'Der weite Bogen der Wanderschaft' : 'Der Weg nahe der Heimat',
+          headline: deep ? 'Tiefe Jeevan Rekha – starke Gesundheit' : 'Feine Lebenslinie – achte auf dich',
           summary:
-            'Ich sehe eine Reise in deinen Linien – nicht unbedingt in die Ferne, aber gewiss in ein neues Kapitel. Was du zurücklässt, wird dich nicht verfolgen.',
-        },
-        {
-          headline: 'Die Linie mit dem verborgenen Zeichen',
-          summary:
-            'Da – siehst du die feine Kreuzung in der Mitte deiner Lebenslinie? Sie kündet von einer Wende, die du selbst herbeiführen wirst – zur rechten Zeit.',
+            'Deine Linie zeigt eine gute Konstitution. Nach dem 35. Lebensjahr wird das Leben ruhiger und stabiler. Ein eigenes Haus ist in deiner Hand zu sehen.',
         },
       ],
       drama: [
         {
-          headline: 'DER UNGEBROCHENE KREIS',
+          headline: 'VIDESH-YATRA – EIN ZWEIG ZUM MONDBERG',
           summary:
-            'Tief gräbt sich deine Lebenslinie in die Hand. Die Weisen nennen dies den ungebrochenen Kreis: Was dir genommen wird, kehrt in anderer Gestalt zu dir zurück.',
+            'Ein Zweig der Lebenslinie läuft zum Chandra-Parvat. Die Schriften lesen darin Reisen über das Meer. Ausland, ferne Länder oder ein Leben in der Fremde sind dir bestimmt.',
         },
         {
-          headline: 'DAS ZEICHEN DER WIEDERGEBURT',
+          headline: 'DIE DOPPELTE LEBENSLINIE – MANGAL-REKHA',
           summary:
-            'Eine zweite, feine Linie begleitet die erste wie ein Schatten. Eine schützende Kraft wacht über dich – vielleicht ein Mensch, vielleicht etwas Älteres.',
+            'Eine feine Schwesterlinie begleitet deine Lebenslinie. Das ist die Mangal-Rekha: Ein Schutz liegt über deinem Leben. In Gefahr wird dir immer Hilfe kommen.',
         },
       ],
       roast: [
         {
-          headline: 'Ein Weg, der dich geprüft hat',
+          headline: 'Ein Kreuz auf der Lebenslinie',
           summary:
-            'Deine Lebenslinie trägt Narben, mein Kind – kleine Unterbrechungen, an denen das Schicksal dich auf die Probe stellte. Du hast jede bestanden, auch wenn du es nicht so empfunden hast.',
+            'Ein kleines Kreuz zeigt eine schwere Phase – Krankheit, Verlust oder großen Stress. Diese Zeit liegt hinter dir oder geht bald zu Ende. Shani hat dich geprüft, und du hast bestanden.',
         },
         {
-          headline: 'Die Kraft, die du dir nicht zugestehst',
+          headline: 'Du arbeitest zu viel',
           summary:
-            'Du gibst mehr, als du empfängst, und hältst es für selbstverständlich. Der Spiegel zeigt: Deine Quelle ist tief, doch auch sie will gehütet werden.',
+            'Die Linie ist stark, aber du verbrauchst deine Kraft für andere. Shani warnt: Schlaf, Essen und Ruhe sind keine Faulheit. Ohne sie wird deine Lebenskraft schwach.',
         },
       ],
-    };
-    const chosen = pick(texts[mode], rng);
-    return {
-      id: line.id,
-      name: line.name,
-      funnySubtitle: subtitles[mode],
-      color: line.color,
-      headline: chosen.headline,
-      summary: chosen.summary,
-      metricLabel: 'Lebenskraft',
-      score: clampNumber(Math.round(line.lengthScore * 0.55 + line.depthScore * 0.45), 38, 98),
-      points: line.points,
-    };
-  }
-
-  if (line.id === 'fate') {
-    const subtitles: Record<HumorMode, string> = {
-      witzig: 'Die Linie der Bestimmung',
-      drama: 'Der goldene Faden des Saturn',
-      roast: 'Was dir vorherbestimmt ist',
-    };
-    const texts: Record<HumorMode, Array<{ headline: string; summary: string }>> = {
+    }),
+  },
+  fate: {
+    subtitles: {
+      witzig: 'Bhagya Rekha · Beruf & Glück',
+      drama: 'भाग्य रेखा · Die Linie des Schicksals',
+      roast: 'Bhagya Rekha · Spätes Glück',
+    },
+    metricLabel: 'Bhagya (Schicksal)',
+    texts: ({ deep, long }) => ({
       witzig: [
         {
-          headline: highDepth ? 'Ein klar gezeichneter Pfad' : 'Ein Weg, der sich erst im Gehen zeigt',
-          summary:
-            'Deine Schicksalslinie steigt zum Saturnberg empor. Du bist nicht ziellos, Kind, auch wenn es dir manchmal so scheint. Der Weg zeigt sich Schritt für Schritt.',
+          headline: deep ? 'Eine klare Bhagya Rekha zum Shani-Parvat' : 'Eine zarte Schicksalslinie',
+          summary: deep
+            ? 'Wenn die Schicksalslinie klar zum Saturnberg steigt, ist der Beruf fest und das Einkommen sicher. Eine Regierungsstelle oder eine hohe Position ist möglich.'
+            : 'Deine Schicksalslinie ist zart – das bedeutet: Du schreibst dein Schicksal selbst. Eigenes Geschäft und freie Arbeit bringen dir mehr Glück als ein Chef.',
         },
         {
-          headline: highLength ? 'Eine Bestimmung von großer Tragweite' : 'Die späte Blüte',
-          summary:
-            'Die Linie beginnt zart und gewinnt nach oben an Kraft. Was dir bestimmt ist, entfaltet sich nicht früh, sondern umso gewisser. Deine Zeit kommt noch.',
-        },
-        {
-          headline: 'Ein Zeichen der Fügung',
-          summary:
-            'Merk dir, was die Alte sagt: Eine Begegnung, die zufällig erscheinen wird, ist es nicht. Achte in den kommenden Tagen auf Namen, die sich wiederholen, und auf Wege, die sich kreuzen.',
+          headline: long ? 'Die Linie beginnt am Handgelenk' : 'Die Linie beginnt in der Handmitte',
+          summary: long
+            ? 'Wer eine Schicksalslinie vom Handgelenk bis zum Saturnberg trägt, steht schon jung auf eigenen Füßen. Geld kommt früh und bleibt.'
+            : 'Beginnt die Schicksalslinie in der Mitte, kommt das große Glück nach dem 30. Lebensjahr. Was vorher schwer war, wird danach leicht.',
         },
       ],
       drama: [
         {
-          headline: 'DER FADEN DER NORNEN',
+          headline: 'RAJ-YOGA – DIE KÖNIGLICHE LINIE',
           summary:
-            'Golden zieht sich die Linie der Bestimmung durch deine Hand. Die Schicksalsweberinnen haben deinen Faden mit besonderer Sorgfalt gesponnen – er reißt nicht, wo andere reißen.',
+            'Bhagya Rekha und Surya Rekha laufen nebeneinander zum Himmel. Die Schriften nennen dies Raj-Yoga. Name, Ehre und Ansehen werden dir zuteil – vielleicht spät, aber gewiss.',
         },
         {
-          headline: 'DAS SIEGEL DES SATURN',
+          headline: 'GAJA-LAKSHMI – DER SEGEN DES ELEFANTEN',
           summary:
-            'Saturn, der Hüter der Zeit, hat seine Hand auf deinen Weg gelegt. Prüfungen werden kommen, doch hinter jeder liegt ein Tor, das nur du durchschreiten kannst.',
+            'Die Schicksalslinie endet in einem kleinen Dreieck. Das ist ein Zeichen von Gaja-Lakshmi: Wohlstand, der nicht vergeht. Land, Gold und Fahrzeuge werden in deinem Leben sein.',
         },
       ],
       roast: [
         {
-          headline: 'Ein Schicksal, gegen das du dich wehrst',
+          headline: 'Shani hält dein Glück zurück',
           summary:
-            'Deine Schicksalslinie zeigt einen Bruch – eine Stelle, an der du einen anderen Weg gewählt hast als den vorgezeichneten. Der alte Pfad wartet noch auf dich.',
+            'Die Schicksalslinie ist unterbrochen. Du arbeitest viel, aber die Früchte kommen nicht. Das ist Shanis Prüfung – sie dauert siebeneinhalb Jahre und endet bald. Dann zahlt Shani alles zurück.',
         },
         {
-          headline: 'Die Last fremder Erwartungen',
+          headline: 'Andere nehmen den Lohn deiner Arbeit',
           summary:
-            'Ein Teil deines Weges wurde von anderen gezeichnet. Der Spiegel zeigt dir, wo deine eigene Linie beginnt. Sie ist schwächer – aber sie gehört dir.',
+            'Eine Linie kreuzt deine Bhagya Rekha. Jemand in deiner Nähe profitiert von deinem Fleiß. Sei vorsichtig, wem du Geld leihst und wem du deine Pläne erzählst.',
         },
       ],
-    };
-    const chosen = pick(texts[mode], rng);
-    return {
-      id: line.id,
-      name: line.name,
-      funnySubtitle: subtitles[mode],
-      color: line.color,
-      headline: chosen.headline,
-      summary: chosen.summary,
-      metricLabel: 'Kraft der Bestimmung',
-      score: clampNumber(Math.round(line.depthScore * 0.5 + line.lengthScore * 0.5), 35, 97),
-      points: line.points,
-    };
-  }
+    }),
+  },
+  bonus: {
+    subtitles: {
+      witzig: 'Chandra-Parvat · Intuition & Träume',
+      drama: 'चन्द्र पर्वत · Der Berg des Mondes',
+      roast: 'Chandra-Parvat · Unruhe des Mondes',
+    },
+    metricLabel: 'Chandra-Kraft (Intuition)',
+    texts: () => ({
+      witzig: [
+        {
+          headline: 'Eine Linie der Intuition am Mondberg',
+          summary:
+            'Diese feine Linie am Chandra-Parvat zeigt eine starke innere Stimme. Deine Träume kündigen oft an, was kommt. Wer solche Linien trägt, sollte seinem Bauchgefühl vertrauen.',
+        },
+        {
+          headline: 'Die Linie der Reisen über Wasser',
+          summary:
+            'Feine Querlinien am Mondberg sind Reiselinien. Eine Reise ans Wasser oder über das Meer wird dir Glück bringen – und eine wichtige Begegnung.',
+        },
+      ],
+      drama: [
+        {
+          headline: 'DAS ZEICHEN DES DRITTEN AUGES',
+          summary:
+            'Diese seltene Linie am Mondberg nennen die Rishis das Zeichen des inneren Auges. Solche Menschen spüren die Zukunft. In Vollmondnächten ist die Gabe am stärksten.',
+        },
+        {
+          headline: 'MATSYA – DAS ZEICHEN DES FISCHES',
+          summary:
+            'Nahe am Mondberg formen die Linien einen kleinen Fisch. Das Matsya-Zeichen bringt Frömmigkeit, Wohlstand und Reisen in ferne Länder. Es ist ein sehr glückliches Zeichen.',
+        },
+      ],
+      roast: [
+        {
+          headline: 'Ein unruhiger Mondberg',
+          summary:
+            'Viele Linien am Mondberg zeigen einen unruhigen Geist. Du schläfst schlecht und grübelst über die Vergangenheit. Chandra muss gestärkt werden – dann kommt Frieden.',
+        },
+        {
+          headline: 'Ketu am Mondberg',
+          summary:
+            'Ein kleines Kreuz am Mondberg zeigt Ketus Einfluss: Du fühlst dich manchmal fremd unter Menschen. Doch Ketu bringt auch spirituelle Tiefe. Dein Weg führt nach innen.',
+        },
+      ],
+    }),
+  },
+};
 
-  // 5th line: Mondberg-Falte (the hidden sign of intuition)
-  const bonusSubtitles: Record<HumorMode, string> = {
-    witzig: 'Das verborgene Zeichen am Mondberg',
-    drama: 'Das Siegel der Seherin',
-    roast: 'Das Mal, das nur der Spiegel zeigt',
-  };
-  const bonusTexts: Record<HumorMode, Array<{ headline: string; summary: string }>> = {
-    witzig: [
-      {
-        headline: 'Die Linie der Träume',
-        summary:
-          'Diese feine Falte am Mondberg findet sich bei Menschen, deren Träume mehr bedeuten als Bilder der Nacht. Achte auf den Traum, der wiederkehrt.',
-      },
-      {
-        headline: 'Das Zeichen der Ahnung',
-        summary:
-          'Du spürst Dinge, bevor sie geschehen. Ein Gefühl, das du kürzlich beiseitegeschoben hast, war eine Warnung – oder eine Einladung.',
-      },
-      {
-        headline: 'Die Brücke zur anderen Seite',
-        summary:
-          'Diese Linie verbindet das Sichtbare mit dem Unsichtbaren. Jemand, der nicht mehr unter uns ist, denkt noch an dich. Ich spüre es.',
-      },
-    ],
-    drama: [
-      {
-        headline: 'DAS MAL DER SEHERIN',
-        summary:
-          'Nur wenige Hände tragen dieses Zeichen. Zu meiner Großmutter Zeiten hätte man dich in die Lehre geschickt. Die Gabe schläft in dir – doch sie schläft nicht tief.',
-      },
-      {
-        headline: 'DIE RUNE DES MONDES',
-        summary:
-          'Der Mond hat dich bei deiner Geburt gezeichnet. In Vollmondnächten sind deine Sinne schärfer, deine Träume klarer, deine Worte wirkmächtiger.',
-      },
-    ],
-    roast: [
-      {
-        headline: 'Das Wissen, das du verdrängst',
-        summary:
-          'Diese Falte zeigt eine Intuition, der du nicht traust. Du hast es gewusst, Kind – schon damals. Du wolltest es nur nicht glauben.',
-      },
-      {
-        headline: 'Die Stimme in der Stille',
-        summary:
-          'Eine innere Stimme spricht zu dir, wenn alles still ist. Du übertönst sie mit Lärm und Pflichten. Der Spiegel sagt: Sie wird lauter werden.',
-      },
-    ],
-  };
+const LINE_SCORE: Record<PalmLineId, (l: DetectedLine) => number> = {
+  heart: (l) => clampNumber(Math.round((l.depthScore + l.curvatureScore) / 2), 34, 98),
+  head: (l) => clampNumber(Math.round((l.lengthScore + l.depthScore) / 2), 36, 99),
+  life: (l) => clampNumber(Math.round(l.lengthScore * 0.55 + l.depthScore * 0.45), 38, 98),
+  fate: (l) => clampNumber(Math.round(l.depthScore * 0.5 + l.lengthScore * 0.5), 35, 97),
+  bonus: (l) => clampNumber(l.depthScore + 10, 40, 99),
+};
 
-  const chosenBonus = pick(bonusTexts[mode], rng);
+function buildLineReading(line: DetectedLine, mode: HumorMode, rng: () => number): LineReading {
+  const spec = LINE_TEXTS[line.id];
+  const chosen = pick(
+    spec.texts({
+      deep: line.depthScore >= 62,
+      curved: line.curvatureScore >= 52,
+      long: line.lengthScore >= 64,
+    })[mode],
+    rng
+  );
   return {
     id: line.id,
     name: line.name,
-    funnySubtitle: bonusSubtitles[mode],
+    funnySubtitle: spec.subtitles[mode],
     color: line.color,
-    headline: chosenBonus.headline,
-    summary: chosenBonus.summary,
-    metricLabel: 'Zweites Gesicht',
-    score: clampNumber(line.depthScore + 10, 40, 99),
+    headline: chosen.headline,
+    summary: chosen.summary,
+    metricLabel: spec.metricLabel,
+    score: LINE_SCORE[line.id](line),
     points: line.points,
   };
 }
 
-interface StatTemplate {
-  label: string;
-  emoji: string;
-  highComment: string;
-  lowComment: string;
-}
+type YogaTemplate = Omit<YogaSign, 'meaning'> & { meaning: Record<HumorMode, string> };
 
-const STAT_POOL: StatTemplate[] = [
+const YOGAS: YogaTemplate[] = [
   {
-    label: 'Intuition',
-    emoji: '👁️',
-    highComment: 'Du siehst, was hinter den Dingen liegt.',
-    lowComment: 'Deine innere Stimme flüstert noch – lerne, ihr zu lauschen.',
+    name: 'Lakshmi-Yoga',
+    devanagari: 'लक्ष्मी योग',
+    location: 'Gabelung am Ende der Herzlinie',
+    lineId: 'heart',
+    t: 0.9,
+    mark: 'fork',
+    meaning: {
+      witzig:
+        'Wer diese Gabelung am Ende der Herzlinie trägt, ist eine Lakshmi-Seele. Wo dieser Mensch lebt, kommt Wohlstand ins Haus. Nach der Hochzeit steigt das Glück der ganzen Familie.',
+      drama:
+        'Die Göttin Lakshmi selbst hat dieses Zeichen gesetzt. Die Schriften sagen: Eine solche Hand bringt Gold, Getreide und Frieden in jedes Haus, das sie betritt.',
+      roast:
+        'Du trägst Lakshmis Zeichen – doch das Geld fließt dir durch die Finger. Lakshmi bleibt nur, wo man sie ehrt. Spare, und der Segen wird bleiben.',
+    },
+    upay: 'Zünde am Freitagabend ein Ghee-Lämpchen an der Haustür an und halte die Schwelle sauber. Lakshmi betritt nur ein reines Haus.',
   },
   {
-    label: 'Willenskraft',
-    emoji: '🗝️',
-    highComment: 'Was du dir vornimmst, beugt sich deinem Willen.',
-    lowComment: 'Deine Stärke liegt im Nachgeben, nicht im Brechen.',
+    name: 'Trishul-Zeichen',
+    devanagari: 'त्रिशूल',
+    location: 'Dreizack unter dem Guru-Parvat',
+    lineId: 'heart',
+    t: 0.82,
+    mark: 'trident',
+    meaning: {
+      witzig:
+        'Ein Dreizack in der Hand ist ein seltenes Zeichen. Shiva hält seine schützende Hand über dich. Feinde können dir nicht schaden, und spirituelle Kraft wächst mit den Jahren.',
+      drama:
+        'TRISHUL – die Waffe Mahadevs. Wer dieses Zeichen trägt, steht unter dem Schutz Shivas. Hoher Rang, Ansehen und die Gabe, andere zu führen, sind diesem Menschen bestimmt.',
+      roast:
+        'Shiva schützt dich – aber er verlangt Wahrheit. Wer das Trishul trägt und lügt, verliert den Schutz. Bleib ehrlich, dann kann dir niemand etwas anhaben.',
+    },
+    upay: 'Gieße am Montagmorgen Wasser über ein Shivalingam oder sprich 108-mal „Om Namah Shivaya“.',
   },
   {
-    label: 'Verbindung zum Mond',
-    emoji: '🌘',
-    highComment: 'Die Mondphasen wirken stark auf deine Stimmung und Träume.',
-    lowComment: 'Du stehst eher unter dem Einfluss der Sonne.',
+    name: 'Matsya-Rekha',
+    devanagari: 'मत्स्य रेखा',
+    location: 'Fischzeichen an der Lebenslinie',
+    lineId: 'life',
+    t: 0.88,
+    mark: 'fish',
+    meaning: {
+      witzig:
+        'Ein kleiner Fisch nahe dem Handgelenk – das Matsya-Zeichen. Wer es trägt, wird fromm, wohlhabend und reist über das Meer. Ein sehr glückliches Zeichen.',
+      drama:
+        'Matsya, die erste Gestalt Vishnus, hat dich gezeichnet. Die Schriften versprechen: Diesem Menschen wird es niemals an Nahrung und Obdach fehlen.',
+      roast:
+        'Das Fischzeichen ist da, aber schwach. Das Glück ist dir versprochen – doch du musst ihm entgegengehen. Eine Reise oder ein Umzug öffnet die Tür.',
+    },
+    upay: 'Füttere am Donnerstag Fische mit Reis oder Brotkrumen. Das stärkt Guru und öffnet dein Glück.',
   },
   {
-    label: 'Schutz der Ahnen',
-    emoji: '🕯️',
-    highComment: 'Eine alte Kraft wacht über deinen Weg.',
-    lowComment: 'Du gehst deinen Weg aus eigener Kraft.',
+    name: 'Raj-Yoga',
+    devanagari: 'राज योग',
+    location: 'Stern am Ende der Schicksalslinie',
+    lineId: 'fate',
+    t: 0.92,
+    mark: 'star',
+    meaning: {
+      witzig:
+        'Ein Stern am Ende der Schicksalslinie – das ist Raj-Yoga. Wer es trägt, erreicht eine hohe Stellung. Name und Ansehen kommen, oft nach dem 32. Lebensjahr.',
+      drama:
+        'RAJ-YOGA – das Zeichen der Könige. In alten Zeiten trugen es Herrscher und Minister. Heute bedeutet es: Führung, Macht und Respekt werden in dein Leben treten.',
+      roast:
+        'Der Stern ist da – aber Shani steht davor. Erst kommt die harte Arbeit, dann der Thron. Gib nicht auf, kurz bevor das Glück kommt.',
+    },
+    upay: 'Gieße am Sonntagmorgen Wasser aus einem Kupfergefäß in Richtung der aufgehenden Sonne und sprich „Om Suryaya Namah“.',
   },
   {
-    label: 'Gabe der Heilung',
-    emoji: '🌿',
-    highComment: 'In deiner Nähe finden andere Ruhe und Trost.',
-    lowComment: 'Deine Heilkraft wendet sich zuerst nach innen.',
+    name: 'Gaja-Lakshmi-Yoga',
+    devanagari: 'गज लक्ष्मी योग',
+    location: 'Dreieck in der Schicksalslinie',
+    lineId: 'fate',
+    t: 0.55,
+    mark: 'triangle',
+    meaning: {
+      witzig:
+        'Ein Dreieck in der Mitte der Handfläche ist das Zeichen von Gaja-Lakshmi. Geld, Land und Fahrzeuge kommen in dein Leben, und der Wohlstand bleibt.',
+      drama:
+        'Zwei Elefanten ehren Lakshmi – so sagt es die Legende. Wer dieses Dreieck trägt, dem wird Reichtum zuteil, der über Generationen bleibt.',
+      roast:
+        'Das Dreieck ist da, aber nicht geschlossen. Geld kommt – und geht wieder. Shani rät: Investiere in Land oder Gold, nicht in Dinge, die vergehen.',
+    },
+    upay: 'Lege am Freitag eine Kurkuma-Knolle in ein gelbes Tuch und bewahre sie dort auf, wo du dein Geld aufhebst.',
   },
   {
-    label: 'Verborgene Leidenschaft',
+    name: 'Saraswati-Yoga',
+    devanagari: 'सरस्वती योग',
+    location: 'Gabel am Ende der Kopflinie',
+    lineId: 'head',
+    t: 0.9,
+    mark: 'fork',
+    meaning: {
+      witzig:
+        'Wer eine Gabel am Ende der Kopflinie trägt, ist von Saraswati gesegnet. Wissen, Sprache und Kunst sind deine Gaben. Durch Lernen kommt dein Glück.',
+      drama:
+        'Die Göttin des Wissens selbst hat ihre Vina über diese Linie gelegt. Lehrer, Schreiber, Gelehrte tragen dieses Zeichen. Dein Name wird durch dein Wissen bekannt.',
+      roast:
+        'Du hast Saraswatis Gabe, aber du nutzt sie nicht. Zu viel Zweifel, zu wenig Übung. Beginne wieder zu lernen – die Göttin wartet auf dich.',
+    },
+    upay: 'Trage am Mittwoch etwas Grünes und lege am Morgen einen Stift vor ein Bild von Saraswati.',
+  },
+  {
+    name: 'Videsh-Yatra-Yoga',
+    devanagari: 'विदेश यात्रा योग',
+    location: 'Gabelung der Lebenslinie zum Mondberg',
+    lineId: 'life',
+    t: 0.78,
+    mark: 'fork',
+    meaning: {
+      witzig:
+        'Wenn sich die Lebenslinie gabelt und ein Zweig zum Mondberg läuft, ist eine Reise ins Ausland bestimmt. Vielleicht lebst du eines Tages in einem anderen Land.',
+      drama:
+        'VIDESH-YATRA – die Reise in die Fremde. Die Schriften sagen: Dieser Mensch findet sein Glück fern der Heimat, jenseits des großen Wassers.',
+      roast:
+        'Das Zeichen der Fremde ist da, aber du hältst dich fest. Dein Glück wartet nicht dort, wo du gerade bist. Hab den Mut zu gehen.',
+    },
+    upay: 'Trage am Montag Weiß und gib einem Reisenden Wasser oder etwas zu essen.',
+  },
+];
+
+const STAT_POOL: Array<{ label: string; emoji: string; highComment: string; lowComment: string }> = [
+  {
+    label: 'Lakshmi-Segen (Wohlstand)',
+    emoji: '🪷',
+    highComment: 'Geld kommt zu dir, oft aus unerwarteter Richtung.',
+    lowComment: 'Wohlstand kommt spät – aber er kommt.',
+  },
+  {
+    label: 'Saraswati-Gabe (Wissen)',
+    emoji: '📿',
+    highComment: 'Lernen fällt dir leicht. Prüfungen sind dir günstig.',
+    lowComment: 'Dein Wissen liegt in der Erfahrung, nicht im Buch.',
+  },
+  {
+    label: 'Guru-Kraft (Jupiter)',
+    emoji: '🟡',
+    highComment: 'Gute Lehrer und weise Ratgeber begleiten dich.',
+    lowComment: 'Guru ist schwach – suche dir einen weisen Ratgeber.',
+  },
+  {
+    label: 'Vivah-Glück (Ehe)',
+    emoji: '💍',
+    highComment: 'Ein guter Lebenspartner ist dir bestimmt.',
+    lowComment: 'Die Ehe kommt spät, doch sie wird stabil.',
+  },
+  {
+    label: 'Videsh-Yoga (Ausland)',
+    emoji: '✈️',
+    highComment: 'Reisen in ferne Länder sind deutlich sichtbar.',
+    lowComment: 'Dein Glück liegt nahe der Heimat.',
+  },
+  {
+    label: 'Shani-Prüfung (Saturn)',
+    emoji: '🪐',
+    highComment: 'Shani hat dich geprüft – nun belohnt er dich.',
+    lowComment: 'Shani ist ruhig. Keine schwere Prüfung in Sicht.',
+  },
+  {
+    label: 'Mangal-Energie (Mars)',
     emoji: '🔥',
-    highComment: 'Unter der Oberfläche brennt ein Feuer, das nur wenige kennen.',
-    lowComment: 'Deine Leidenschaft ist ein ruhiges, beständiges Glimmen.',
+    highComment: 'Mut und Kraft – du gibst niemals auf.',
+    lowComment: 'Mars ist sanft. Du siegst durch Geduld, nicht durch Kampf.',
   },
   {
-    label: 'Empfänglichkeit für Zeichen',
-    emoji: '✶',
-    highComment: 'Das Universum spricht oft zu dir – du hörst es.',
-    lowComment: 'Die Zeichen sind da. Du musst nur genauer hinsehen.',
-  },
-  {
-    label: 'Seelentiefe',
-    emoji: '🌊',
-    highComment: 'Deine Seele ist alt und hat schon viele Leben gesehen.',
-    lowComment: 'Deine Seele ist jung und neugierig auf die Welt.',
+    label: 'Bhakti (Hingabe)',
+    emoji: '🪔',
+    highComment: 'Deine Gebete werden gehört.',
+    lowComment: 'Der Glaube ist da, aber er schläft.',
   },
 ];
 
-const OMEN_OBJECTS = [
-  'Eine schwarze Feder auf deinem Weg',
-  'Ein Schlüssel ohne Schloss',
-  'Eine Kerze, die von selbst erlischt',
-  'Ein Spiegel, der beschlägt',
-  'Ein Rabe, der dreimal ruft',
-  'Eine weiße Motte am Fenster',
-  'Ein Traum von Wasser',
-  'Eine Uhr, die stehen bleibt',
-  'Eine Münze mit dem Kopf nach unten',
+const GEMSTONES = [
+  'Pukhraj – Gelber Saphir (Guru)',
+  'Moti – Perle (Chandra)',
+  'Panna – Smaragd (Budh)',
+  'Manik – Rubin (Surya)',
+  'Moonga – Rote Koralle (Mangal)',
+  'Heera – Diamant (Shukra)',
+  'Neelam – Blauer Saphir (Shani)',
+  'Gomed – Hessonit (Rahu)',
 ];
 
-const DAILY_WARNINGS: Record<HumorMode, string[]> = {
+const FORECASTS: Record<HumorMode, string[]> = {
   witzig: [
-    'Gib nichts aus der Hand, was dir lieb ist, bevor der Mond wieder zunimmt. Hörst du, Kind?',
-    'Trau dem ersten Gefühl, nicht dem zweiten Gedanken. Das hat schon meine Großmutter gesagt.',
-    'Sprich kein Versprechen leichtfertig aus in diesen Tagen. Worte haben ein langes Gedächtnis.',
-    'Wenn dich ein Name zweimal erreicht, mein Kind – folge ihm.',
+    'Chandra steht günstig. In den nächsten Tagen kommt eine gute Nachricht über Familie oder Zuhause. Eine alte Sorge löst sich von selbst.',
+    'Shukra segnet die kommenden Tage. Eine Begegnung bringt Freude, und Geld, das du schon verloren glaubtest, kommt zurück.',
+    'Guru schaut auf dich. Ein älterer Mensch gibt dir einen Rat, der Gold wert ist. Hör gut zu.',
   ],
   drama: [
-    'Hüte dich vor dem, der dir zu schnell vertraut. Ich sage es nur einmal.',
-    'Öffne keine Tür, die dir verschlossen übergeben wird.',
-    'Bei Neumond triff keine Entscheidung, die nicht rückgängig zu machen ist.',
+    'Wenn Guru in das nächste Haus tritt, öffnet sich eine Tür im Beruf. Eine Beförderung oder ein neues Angebot steht bevor. Sag nicht sofort Nein.',
+    'Die Sterne stehen für Raj-Yoga günstig. In naher Zukunft kommt Anerkennung für eine Arbeit, die lange niemand gesehen hat.',
+    'Lakshmi ist auf dem Weg zu deinem Haus. Bis zum nächsten Vollmond kommt ein Gewinn – klein oder groß, aber er kommt.',
   ],
   roast: [
-    'Was du vor dir selbst versteckst, Kind, wird ein anderer finden.',
-    'Kehr nicht zu dem zurück, was dich einmal verlassen hat. Die Alte weiß, wovon sie spricht.',
-    'Nicht jeder, der dir das Licht hält, will, dass du siehst.',
-  ],
-};
-
-const FORECASTS_48H: Record<HumorMode, string[]> = {
-  witzig: [
-    'Ich sehe einen Traum, Kind, in einer der nächsten zwei Nächte. Er zeigt dir, was du am Tag übersehen hast. Halt ihn fest, wenn du erwachst – bevor das Bild verblasst.',
-    'Da ist eine Nachricht unterwegs zu dir. Ich sehe sie deutlich. Sie kommt von einer Seite, mit der du nicht rechnest, und bringt Klarheit in eine alte Frage.',
-    'Etwas kehrt zurück, mein Kind. Oder jemand. Aus der Vergangenheit. Diesmal aber mit anderer Bedeutung – lass dich nicht täuschen vom vertrauten Gesicht.',
-    'Bevor der Mond zweimal aufgegangen ist, wirst du dich entscheiden müssen. Du kennst die Antwort längst, Kind. Hab nur den Mut, sie auszusprechen.',
-  ],
-  drama: [
-    'Hör mir gut zu: Ehe zwei Sonnen untergegangen sind, öffnet sich ein Tor, das lange verschlossen war. Geh nicht allein hindurch. Das ist alles, was ich sagen darf.',
-    'Die Sterne stehen günstig, Kind. In den nächsten Tagen spricht jemand ein Wort zu dir, das mehr bedeutet, als er selber ahnt. Bewahre es gut.',
-  ],
-  roast: [
-    'Die Karten lügen nicht, und ich auch nicht: Eine Prüfung kommt in den nächsten Tagen. Sie erinnert dich an etwas, das du hinter dir glaubtest. Diesmal, Kind, antwortest du anders.',
-    'Zwei Nächte noch, dann fällt ein Schleier. Was du dann siehst, wird dich nicht überraschen. Es wird nur bestätigen, was du immer schon gewusst hast.',
+    'Shani verlangt noch ein wenig Geduld. In den nächsten Tagen gibt es Streit mit einer nahen Person. Schweige, und Shani wird für dich sprechen.',
+    'Rahu bringt Verwirrung in den kommenden Tagen. Unterschreibe nichts in Eile und leihe kein Geld. Danach wird der Weg klar.',
+    'Eine alte Rechnung aus dem Karma wird beglichen. Es tut kurz weh – doch danach ist der Weg frei für großes Glück.',
   ],
 };
 
 const ORACLE_STAMPS: Record<HumorMode, string[]> = {
-  witzig: ['IM MONDLICHT GELESEN', 'SILBERSIEGEL', 'DIE LINIEN HABEN GESPROCHEN', 'ZEICHEN DER NACHT'],
-  drama: ['HOHES OMEN', 'SIEGEL DER PRIESTERIN', 'VON DEN STERNEN BESTÄTIGT', 'DAS WORT IST GESPROCHEN'],
-  roast: ['AUS DEM SCHATTEN', 'DER SPIEGEL LÜGT NICHT', 'ENTHÜLLT', 'ZEICHEN DER WAHRHEIT'],
+  witzig: ['JAI MAA', 'LAKSHMI-SEGEN', 'SHUBH – GLÜCKLICH', 'CHANDRA SIEHT'],
+  drama: ['HAST SAMUDRIK', 'RAJ-YOGA', 'OM SHRI GANESHAYA', 'BHAGYA ERFÜLLT'],
+  roast: ['SHANI PRÜFT', 'UPAY NÖTIG', 'KARMA WIRKT', 'DIE WAHRHEIT'],
 };
 
 /**
- * Generates a complete, mysterious, fortune-teller style German palm reading from CV PalmFeatures.
+ * Generates a complete German palm reading in the style of a Vedic palmist
+ * (Hast Samudrik Shastra) from the detected PalmFeatures.
  */
 export function generatePalmReading(
   features: PalmFeatures,
@@ -621,35 +678,36 @@ export function generatePalmReading(
     timestamp?: number;
   }
 ): PalmReading {
-  const modeSalt = options.humorMode === 'witzig' ? 17 : options.humorMode === 'drama' ? 53 : 97;
+  const mode = options.humorMode;
+  const modeSalt = mode === 'witzig' ? 17 : mode === 'drama' ? 53 : 97;
   const sideSalt = options.handSide === 'left' ? 7 : 31;
   const rng = createRng((features.fingerprint ^ (modeSalt * 2654435761) ^ sideSalt) >>> 0);
 
-  const archetype = pick(ARCHETYPES[options.humorMode], rng);
-  const elementInfo = ELEMENT_COPY[features.element][options.humorMode];
-  const openingQuip = pick(OPENING_QUIPS[options.humorMode], rng);
+  // The yoga sign depends only on the hand itself, so switching voices keeps the same red mark.
+  const yogaRng = createRng((features.fingerprint ^ sideSalt) >>> 0);
+  const yogaTpl = pick(YOGAS, yogaRng);
+  const yoga: YogaSign = { ...yogaTpl, meaning: yogaTpl.meaning[mode] };
+
+  const archetype = pick(ARCHETYPES[mode], rng);
+  const elementInfo = ELEMENT_COPY[features.element][mode];
+  const openingQuip = pick(OPENING_QUIPS[mode], rng);
 
   const handSideNote =
     options.handSide === 'left'
-      ? options.humorMode === 'roast'
-        ? 'Die linke Hand, Kind, zeigt, was dir in die Wiege gelegt wurde. Die rechte verrät, was du daraus gemacht hast – und die Alte sieht beides.'
-        : 'Die linke Hand, Kind – die Hand des Herzens. Sie zeigt, was dir in die Wiege gelegt wurde, und die Wünsche, die du keinem verrätst.'
-      : options.humorMode === 'roast'
-        ? 'Die rechte Hand, Kind, zeigt den Weg, den du gewählt hast. Nicht immer ist es der, der dir bestimmt war.'
-        : 'Die rechte Hand, Kind – die Hand der Tat. Sie zeigt, welchen Weg du gegangen bist und welche Spuren er in dir hinterlassen hat.';
+      ? 'Linke Hand: Nach alter Tradition liest man bei Frauen die linke Hand. Sie zeigt das Karma, das du aus früheren Leben mitgebracht hast.'
+      : 'Rechte Hand: Nach alter Tradition liest man bei Männern die rechte Hand. Sie zeigt das Karma, das du in diesem Leben selbst erschaffst.';
 
-  const lineReadings = features.lines.map((l) => buildLineReading(l, options.humorMode, rng));
+  const lines = features.lines.map((l) => buildLineReading(l, mode, rng));
 
   const heart = features.lines.find((l) => l.id === 'heart');
   const head = features.lines.find((l) => l.id === 'head');
   const life = features.lines.find((l) => l.id === 'life');
   const fate = features.lines.find((l) => l.id === 'fate');
 
-  // Deterministically pick 5 distinct stats from STAT_POOL so each hand gets a tailored profile
-  const shuffledPool = [...STAT_POOL];
-  for (let i = shuffledPool.length - 1; i > 0; i--) {
+  const pool = [...STAT_POOL];
+  for (let i = pool.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
-    [shuffledPool[i], shuffledPool[j]] = [shuffledPool[j], shuffledPool[i]];
+    [pool[i], pool[j]] = [pool[j], pool[i]];
   }
 
   const baseScores = [
@@ -660,7 +718,7 @@ export function generatePalmReading(
     clampNumber(Math.round(((head?.curvatureScore ?? 58) + (life?.depthScore ?? 62)) / 2 + rng() * 12 - 4), 39, 97),
   ];
 
-  const stats: FunStat[] = shuffledPool.slice(0, 5).map((tpl, idx) => {
+  const stats: FunStat[] = pool.slice(0, 5).map((tpl, idx) => {
     const value = baseScores[idx];
     return {
       label: tpl.label,
@@ -670,17 +728,11 @@ export function generatePalmReading(
     };
   });
 
-  const luckyNumber = (Math.abs(features.fingerprint) % 88) + 11;
-  const luckySnack = pick(OMEN_OBJECTS, rng);
-  const dailyWarning = pick(DAILY_WARNINGS[options.humorMode], rng);
-  const forecast48h = pick(FORECASTS_48H[options.humorMode], rng);
-  const oracleStamp = pick(ORACLE_STAMPS[options.humorMode], rng);
-
   return {
     id: options.id ?? `scan-${Date.now()}-${Math.floor(rng() * 10000)}`,
     timestamp: options.timestamp ?? Date.now(),
     handSide: options.handSide,
-    humorMode: options.humorMode,
+    humorMode: mode,
     imageDataUrl: options.imageDataUrl,
     thumbnailDataUrl: options.thumbnailDataUrl,
     features,
@@ -690,12 +742,14 @@ export function generatePalmReading(
     elementDescription: elementInfo.desc,
     openingQuip,
     handSideNote,
-    lines: lineReadings,
+    lines,
     stats,
-    forecast48h,
-    luckyNumber,
-    luckySnack,
-    dailyWarning,
-    oracleStamp,
+    forecast48h: pick(FORECASTS[mode], rng),
+    // Mulank (root number) in Vedic numerology: 1–9
+    luckyNumber: (Math.abs(features.fingerprint) % 9) + 1,
+    luckySnack: pick(GEMSTONES, rng),
+    dailyWarning: yoga.upay,
+    oracleStamp: pick(ORACLE_STAMPS[mode], rng),
+    yoga,
   };
 }

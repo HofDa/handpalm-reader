@@ -28,7 +28,7 @@ export function ReadingResult({
   onScanAgain,
   onScanOtherHand,
 }: ReadingResultProps) {
-  const [selectedLineId, setSelectedLineId] = useState<PalmLineId>('heart');
+  const [selectedLineId, setSelectedLineId] = useState<PalmLineId>(reading.yoga?.lineId ?? 'heart');
   const [exportState, setExportState] = useState<'idle' | 'busy' | 'done'>('idle');
 
   const selectedLine =
@@ -75,7 +75,7 @@ export function ReadingResult({
     <div className="result-layout">
       {/* Live Humor Mode Switcher */}
       <div className="result-mode-bar">
-        <span className="mode-label">Die Wahrsagerin spricht als:</span>
+        <span className="mode-label">Stimme der Lesung:</span>
         <div className="humor-pills">
           {HUMOR_MODES.map((m) => (
             <button
@@ -103,6 +103,21 @@ export function ReadingResult({
         <h2 className="archetype-title">{reading.archetypeTitle}</h2>
         <p className="opening-quip">{reading.openingQuip}</p>
 
+        {reading.yoga && (
+          <div className="yoga-box">
+            <div className="yoga-box-head">
+              <span className="yoga-dot" aria-hidden="true" />
+              <div>
+                <strong>
+                  {reading.yoga.name} <span className="yoga-deva">{reading.yoga.devanagari}</span>
+                </strong>
+                <small>Rot markiert: {reading.yoga.location}</small>
+              </div>
+            </div>
+            <p>{reading.yoga.meaning}</p>
+          </div>
+        )}
+
         <div className="element-box">
           <strong>{reading.elementTitle}</strong>
           <p>{reading.elementDescription}</p>
@@ -118,7 +133,7 @@ export function ReadingResult({
       <section className="panel-card">
         <div className="section-head">
           <h3>Was deine Linien verraten</h3>
-          <span className="section-hint">Berühre eine Linie, und die Alte liest sie dir</span>
+          <span className="section-hint">Tippe auf eine Linie – das rote Zeichen ist dein Yoga</span>
         </div>
 
         <div className="lines-split">
@@ -127,6 +142,7 @@ export function ReadingResult({
             lines={reading.lines}
             selectedLineId={selectedLineId}
             onSelectLine={setSelectedLineId}
+            yoga={reading.yoga}
           />
 
           <div className="line-detail-column">
@@ -196,8 +212,8 @@ export function ReadingResult({
       {/* Hilarious Stats */}
       <section className="panel-card">
         <div className="section-head">
-          <h3>Deine verborgenen Gaben</h3>
-          <span className="section-hint">Gelesen aus Tiefe, Länge und Schwung der Linien</span>
+          <h3>Grahas & Yogas in deiner Hand</h3>
+          <span className="section-hint">Gelesen nach Hast Samudrik Shastra</span>
         </div>
 
         <div className="stats-list">
@@ -221,7 +237,7 @@ export function ReadingResult({
       {/* 48h Forecast & Fun Extras */}
       <section className="panel-card forecast-card">
         <div className="section-head">
-          <h3>🔮 Was die nächsten zwei Nächte bringen</h3>
+          <h3>🪔 Was die Grahas dir ankündigen</h3>
         </div>
         <p className="forecast-text">{reading.forecast48h}</p>
 
@@ -231,7 +247,7 @@ export function ReadingResult({
               <Compass size={18} />
             </div>
             <div>
-              <small>Achte auf dieses Zeichen</small>
+              <small>Dein Glücksstein (Ratna)</small>
               <strong>{reading.luckySnack}</strong>
             </div>
           </div>
@@ -241,7 +257,7 @@ export function ReadingResult({
               <Hash size={18} />
             </div>
             <div>
-              <small>Deine Schicksalszahl</small>
+              <small>Mulank (Wurzelzahl)</small>
               <strong>{reading.luckyNumber}</strong>
             </div>
           </div>
@@ -251,7 +267,7 @@ export function ReadingResult({
               <AlertTriangle size={18} />
             </div>
             <div>
-              <small>Die Warnung der Alten</small>
+              <small>Upay – deine Abhilfe</small>
               <strong>{reading.dailyWarning}</strong>
             </div>
           </div>

@@ -133,7 +133,9 @@ describe('readingGenerator', () => {
       expect(r.stats.length).toBeGreaterThanOrEqual(4);
       expect(r.forecast48h.length).toBeGreaterThan(20);
       expect(r.luckySnack.length).toBeGreaterThan(3);
-      expect(r.luckyNumber).toBeGreaterThanOrEqual(11);
+      expect(r.luckyNumber).toBeGreaterThanOrEqual(1);
+      expect(r.luckyNumber).toBeLessThanOrEqual(9);
+      expect(r.yoga?.name.length).toBeGreaterThan(3);
     }
 
     // Distinct archetype titles across modes

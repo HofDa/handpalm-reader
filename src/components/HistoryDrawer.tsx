@@ -36,7 +36,7 @@ export function HistoryDrawer({
         {items.length === 0 ? (
           <div className="drawer-empty">
             <p>Noch keine Hand wurde gelesen.</p>
-            <span>Reiche der Alten deine Hand – jede Deutung wird hier für dich aufbewahrt.</span>
+            <span>Zeige deine Hand – jede Lesung wird hier für dich aufbewahrt.</span>
           </div>
         ) : (
           <>

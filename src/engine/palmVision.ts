@@ -107,26 +107,26 @@ export function assessFrameQuality(buf: PixelBuffer): FrameQuality {
   const skinCoverage = total > 0 ? skinCount / total : 0;
   const sharpness = total > 0 ? clamp(edgeEnergy / (total * 22), 0, 1) : 0;
 
-  let hint = 'So ist es gut, Kind. Jetzt sehe ich alles. Halt sie mir hin.';
+  let hint = 'Sehr gut – alle Rekhas sind klar zu sehen. Jetzt aufnehmen.';
   let status: FrameQuality['status'] = 'good';
   let ready = true;
 
   if (brightness < 0.17) {
     status = 'low';
     ready = false;
-    hint = 'Zu dunkel, Kind. Selbst meine alten Augen brauchen ein wenig Licht.';
+    hint = 'Zu dunkel – die Linien sind nicht zu lesen. Bitte mehr Licht.';
   } else if (brightness > 0.92) {
     status = 'warn';
     ready = false;
-    hint = 'Zu grelles Licht – die Linien verbergen sich. Dreh die Hand ein wenig.';
+    hint = 'Zu grelles Licht – dreh die Hand etwas aus dem Licht.';
   } else if (skinCoverage < 0.16) {
     status = 'warn';
     ready = false;
-    hint = 'Leg die offene Hand in den Rahmen, Kind. Ich beiße nicht.';
+    hint = 'Halte die offene Handfläche gerade in den Rahmen, Finger gespreizt.';
   } else if (sharpness < 0.12) {
     status = 'warn';
     ready = true;
-    hint = 'Halt still … die Linien zittern noch.';
+    hint = 'Ruhig halten … die feinen Zeichen brauchen Schärfe.';
   }
 
   return { brightness, sharpness, skinCoverage, ready, status, hint };

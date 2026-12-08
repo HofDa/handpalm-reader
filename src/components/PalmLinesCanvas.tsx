@@ -1,12 +1,47 @@
 import { useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
-import type { LineReading, NormalizedPoint, PalmLineId } from '../types/palm';
+import type { LineReading, NormalizedPoint, PalmLineId, YogaMark, YogaSign } from '../types/palm';
 
 interface PalmLinesCanvasProps {
   imageDataUrl: string;
   lines: LineReading[];
   selectedLineId: PalmLineId | null;
   onSelectLine: (id: PalmLineId) => void;
+  /** Special sign drawn in red on the palm, like a palmist's marker */
+  yoga?: YogaSign;
+}
+
+const YOGA_RED = '#ff2d2d';
+
+/** Point and tangent angle (degrees) at position t (0..1) along a polyline, in pixel space. */
+function pointAlong(points: NormalizedPoint[], t: number, w: number, h: number) {
+  const n = points.length;
+  const f = Math.max(0, Math.min(1, t)) * (n - 1);
+  const i = Math.min(n - 2, Math.floor(f));
+  const a = points[i];
+  const b = points[i + 1];
+  const k = f - i;
+  const x = (a.x + (b.x - a.x) * k) * w;
+  const y = (a.y + (b.y - a.y) * k) * h;
+  const angle = (Math.atan2((b.y - a.y) * h, (b.x - a.x) * w) * 180) / Math.PI;
+  return { x, y, angle };
+}
+
+/** Path for each sign shape in local coordinates (x axis = line direction), scaled by s. */
+function yogaMarkPath(mark: YogaMark, s: number): string {
+  const p = (x: number, y: number) => `${(x * s).toFixed(1)} ${(y * s).toFixed(1)}`;
+  switch (mark) {
+    case 'fork':
+      return `M ${p(-1.3, 0)} L ${p(0, 0)} M ${p(0, 0)} L ${p(1.1, -0.6)} M ${p(0, 0)} L ${p(1.25, 0.05)} M ${p(0, 0)} L ${p(1, 0.65)}`;
+    case 'trident':
+      return `M ${p(-1.1, 0)} L ${p(0.2, 0)} M ${p(0.2, -0.65)} L ${p(0.2, 0.65)} M ${p(0.2, -0.65)} L ${p(1.05, -0.65)} M ${p(0.2, 0)} L ${p(1.2, 0)} M ${p(0.2, 0.65)} L ${p(1.05, 0.65)}`;
+    case 'fish':
+      return `M ${p(-0.9, 0)} Q ${p(0, -0.75)} ${p(0.95, 0)} Q ${p(0, 0.75)} ${p(-0.9, 0)} M ${p(-0.9, 0)} L ${p(-1.45, -0.45)} M ${p(-0.9, 0)} L ${p(-1.45, 0.45)}`;
+    case 'star':
+      return `M ${p(-1, 0)} L ${p(1, 0)} M ${p(0, -1)} L ${p(0, 1)} M ${p(-0.7, -0.7)} L ${p(0.7, 0.7)} M ${p(-0.7, 0.7)} L ${p(0.7, -0.7)}`;
+    case 'triangle':
+      return `M ${p(-0.85, 0.6)} L ${p(0, -0.85)} L ${p(0.85, 0.6)} Z`;
+  }
 }
 
 function buildSmoothSvgPath(points: NormalizedPoint[], width = 1000, height = 1000): string {
@@ -28,6 +63,7 @@ export function PalmLinesCanvas({
   lines,
   selectedLineId,
   onSelectLine,
+  yoga,
 }: PalmLinesCanvasProps) {
   const [showOverlay, setShowOverlay] = useState(true);
   const [aspect, setAspect] = useState<{ w: number; h: number }>({ w: 3, h: 4 });
@@ -116,6 +152,39 @@ export function PalmLinesCanvas({
                 </g>
               );
             })}
+
+            {(() => {
+              const yogaLine = yoga && lines.find((l) => l.id === yoga.lineId);
+              if (!yoga || !yogaLine || yogaLine.points.length < 2) return null;
+              const { x, y, angle } = pointAlong(yogaLine.points, yoga.t, aspect.w, aspect.h);
+              const size = Math.max(aspect.w, aspect.h) * 0.04;
+              const stroke = Math.max(aspect.w, aspect.h) * 0.0065;
+              return (
+                <g
+                  className="yoga-mark"
+                  transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}
+                  onClick={() => onSelectLine(yoga.lineId)}
+                >
+                  <circle
+                    r={size * 2}
+                    fill="none"
+                    stroke={YOGA_RED}
+                    strokeWidth={stroke * 0.6}
+                    strokeDasharray={`${stroke * 2} ${stroke * 1.6}`}
+                    className="yoga-ring"
+                  />
+                  <path
+                    d={yogaMarkPath(yoga.mark, size)}
+                    transform={`rotate(${angle.toFixed(1)})`}
+                    fill="none"
+                    stroke={YOGA_RED}
+                    strokeWidth={stroke}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </g>
+              );
+            })()}
           </svg>
         )}
 

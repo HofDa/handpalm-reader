@@ -13,8 +13,8 @@ export interface DemoHandPreset {
 export const DEMO_HAND_PRESETS: DemoHandPreset[] = [
   {
     id: 'mondlicht',
-    label: 'Die Hand der Träumerin',
-    subtitle: 'Geschwungene Kopflinie zum Mondberg',
+    label: 'Die Lakshmi-Hand',
+    subtitle: 'Gabelung am Ende der Herzlinie',
     skinBase: '#e3b494',
     skinShadow: '#c78f6c',
     creaseColor: '#7a4932',
@@ -22,8 +22,8 @@ export const DEMO_HAND_PRESETS: DemoHandPreset[] = [
   },
   {
     id: 'herz',
-    label: 'Die Hand der Liebenden',
-    subtitle: 'Tiefe Herzlinie, Zeichen der Venus',
+    label: 'Die Saraswati-Hand',
+    subtitle: 'Schreibergabel an der Kopflinie',
     skinBase: '#d49d79',
     skinShadow: '#b47855',
     creaseColor: '#693c26',
@@ -31,8 +31,8 @@ export const DEMO_HAND_PRESETS: DemoHandPreset[] = [
   },
   {
     id: 'glueck',
-    label: 'Die gezeichnete Hand',
-    subtitle: 'Schicksalslinie & Mal der Seherin',
+    label: 'Die Raj-Yoga-Hand',
+    subtitle: 'Stern auf der Bhagya Rekha',
     skinBase: '#c68863',
     skinShadow: '#9e6543',
     creaseColor: '#562f1c',

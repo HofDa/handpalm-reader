@@ -811,6 +811,82 @@ button {
   line-height: 1.5;
 }
 
+.yoga-box {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 45, 45, 0.08);
+  border: 1px solid rgba(255, 45, 45, 0.45);
+  margin-bottom: 12px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.yoga-box-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 8px;
+  min-width: 0;
+}
+
+.yoga-box-head strong {
+  display: block;
+  color: #ff6b6b;
+  font-size: 1rem;
+}
+
+.yoga-deva {
+  font-weight: 500;
+  color: #ffb0b0;
+  margin-left: 4px;
+}
+
+.yoga-box-head small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin-top: 2px;
+}
+
+.yoga-dot {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: #ff2d2d;
+  box-shadow: 0 0 10px rgba(255, 45, 45, 0.8);
+}
+
+.yoga-box p {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #f1e9ff;
+  line-height: 1.5;
+}
+
+.yoga-mark {
+  cursor: pointer;
+}
+
+.yoga-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: yoga-spin 14s linear infinite;
+}
+
+@keyframes yoga-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .yoga-ring {
+    animation: none;
+  }
+}
+
 .element-box {
   padding: 14px 16px;
   border-radius: var(--radius-md);

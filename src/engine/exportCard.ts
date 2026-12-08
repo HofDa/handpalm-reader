@@ -217,18 +217,18 @@ export async function renderShareCardBlob(reading: PalmReading): Promise<Blob> {
 
   ctx.fillStyle = '#3ef0b4';
   ctx.font = '700 20px system-ui, sans-serif';
-  ctx.fillText('🔮 WAS DIE NÄCHSTEN ZWEI NÄCHTE BRINGEN', 106, boxY + 38);
+  ctx.fillText(reading.yoga ? `🔴 ${reading.yoga.name.toUpperCase()} · ${reading.yoga.location}` : '🪔 WAS DIE GRAHAS ANKÜNDIGEN', 106, boxY + 38);
 
   ctx.fillStyle = '#f3efff';
   ctx.font = '400 21px system-ui, sans-serif';
-  wrapText(ctx, reading.forecast48h, 106, boxY + 74, W - 212, 30, 3);
+  wrapText(ctx, reading.yoga?.meaning ?? reading.forecast48h, 106, boxY + 74, W - 212, 30, 3);
 
   // Footer
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(231, 226, 248, 0.6)';
   ctx.font = '500 18px system-ui, sans-serif';
   ctx.fillText(
-    `Zeichen: ${reading.luckySnack}  •  Schicksalszahl: ${reading.luckyNumber}`,
+    `Ratna: ${reading.luckySnack}  •  Mulank: ${reading.luckyNumber}`,
     W / 2,
     H - 56
   );

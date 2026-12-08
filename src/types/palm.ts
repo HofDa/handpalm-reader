@@ -66,6 +66,25 @@ export interface FunStat {
   comment: string;
 }
 
+export type YogaMark = 'fork' | 'trident' | 'fish' | 'star' | 'triangle';
+
+export interface YogaSign {
+  /** German display name, e.g. "Lakshmi-Yoga" */
+  name: string;
+  /** Devanagari name, e.g. "लक्ष्मी योग" */
+  devanagari: string;
+  /** Short description of where the sign sits */
+  location: string;
+  /** Line the sign is drawn on */
+  lineId: PalmLineId;
+  /** Position along the line (0 = start, 1 = end) */
+  t: number;
+  /** Shape drawn in red on the palm */
+  mark: YogaMark;
+  meaning: string;
+  upay: string;
+}
+
 export interface PalmReading {
   id: string;
   timestamp: number;
@@ -87,6 +106,8 @@ export interface PalmReading {
   luckySnack: string;
   dailyWarning: string;
   oracleStamp: string;
+  /** Special red-marked sign (optional for readings saved by older versions) */
+  yoga?: YogaSign;
 }
 
 export interface SavedReadingSummary {
