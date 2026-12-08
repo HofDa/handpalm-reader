@@ -28,7 +28,7 @@ export function ReadingResult({
   onScanAgain,
   onScanOtherHand,
 }: ReadingResultProps) {
-  const [selectedLineId, setSelectedLineId] = useState<PalmLineId>(reading.yoga?.lineId ?? 'heart');
+  const [selectedLineId, setSelectedLineId] = useState<PalmLineId>(reading.yoga?.lineId ?? reading.lines[0]?.id ?? 'heart');
   const [exportState, setExportState] = useState<'idle' | 'busy' | 'done'>('idle');
 
   const selectedLine =
@@ -129,7 +129,9 @@ export function ReadingResult({
         </div>
 
         <div className={`detection-note ${reading.features.landmarks ? 'ok' : 'warn'}`}>
-          {reading.features.landmarks
+          {reading.features.measuredCreases
+            ? `${reading.lines.length} von 5 Linien sichtbar. ${reading.features.landmarks ? 'An der erkannten Handfläche ausgerichtet.' : 'Handposition anhand der Hautfläche geschätzt.'}`
+            : reading.features.landmarks
             ? '✓ Hand erkannt – die Linien wurden an deiner Hand ausgerichtet.'
             : '⚠ Keine Hand erkannt – die Linien folgen einer Standard-Schablone. Für eine echte Lesung: offene Handfläche, gutes Licht.'}
         </div>
@@ -139,7 +141,7 @@ export function ReadingResult({
       <section className="panel-card">
         <div className="section-head">
           <h3>Was deine Linien verraten</h3>
-          <span className="section-hint">Tippe auf eine Linie – das rote Zeichen ist dein Yoga</span>
+          <span className="section-hint">{reading.yoga ? 'Tippe auf eine Linie · Rot markiert ist die gedeutete Stelle.' : 'Tippe auf eine sichtbare Linie für ihre Deutung.'}</span>
         </div>
 
         <div className="lines-split">

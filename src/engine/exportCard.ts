@@ -113,7 +113,9 @@ export async function renderShareCardBlob(reading: PalmReading): Promise<Blob> {
     // Draw detected palm lines
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    for (const line of reading.lines) {
+    const strokes = reading.lines.map(({ points, color }) => ({ points, color }));
+    if (reading.yoga?.branchPoints) strokes.push({ points: reading.yoga.branchPoints, color: '#ff2d2d' });
+    for (const line of strokes) {
       if (line.points.length < 2) continue;
       ctx.save();
       ctx.strokeStyle = line.color;

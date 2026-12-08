@@ -156,6 +156,11 @@ export function PalmLinesCanvas({
             {(() => {
               const yogaLine = yoga && lines.find((l) => l.id === yoga.lineId);
               if (!yoga || !yogaLine || yogaLine.points.length < 2) return null;
+              if (yoga.branchPoints) return (
+                <path d={buildSmoothSvgPath(yoga.branchPoints, aspect.w, aspect.h)}
+                  fill="none" stroke={YOGA_RED} strokeWidth={Math.max(aspect.w, aspect.h) * 0.005}
+                  strokeLinecap="round" onClick={() => onSelectLine(yoga.lineId)} />
+              );
               const { x, y, angle } = pointAlong(yogaLine.points, yoga.t, aspect.w, aspect.h);
               const size = Math.max(aspect.w, aspect.h) * 0.04;
               const stroke = Math.max(aspect.w, aspect.h) * 0.0065;

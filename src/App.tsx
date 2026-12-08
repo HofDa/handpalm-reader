@@ -43,6 +43,11 @@ export function App() {
       const prepared = await prepareImageForAnalysis(imageDataUrl);
       const landmarks = await detectHandLandmarks(prepared.previewCanvas);
       const features = analyzePalmPixels(prepared.buffer, handSide, landmarks);
+      if (features.lines.length === 0) {
+        setErrorMsg('Keine Handlinie deutlich genug sichtbar. Fülle den Rahmen mit der offenen Handfläche und fotografiere sie bei gleichmäßigem Licht erneut.');
+        setStage('scan');
+        return;
+      }
       const side = features.detectedHandSide ?? handSide;
       if (side !== handSide) setHandSide(side);
       const reading = generatePalmReading(features, {

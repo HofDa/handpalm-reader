@@ -95,14 +95,15 @@ describe('palmVision engine', () => {
     expect(q.ready).toBe(true);
   });
 
-  it('extracts deterministic features and all 5 palm lines', () => {
+  it('extracts reproducible creases and omits the undrawn outer fold', () => {
     const bufA = createSyntheticPalmBuffer('a');
     const f1 = analyzePalmPixels(bufA, 'left');
     const f2 = analyzePalmPixels(bufA, 'left');
 
     expect(f1.fingerprint).toBe(f2.fingerprint);
-    expect(f1.lines).toHaveLength(5);
-    expect(f1.lines.map((l) => l.id)).toEqual(['heart', 'head', 'life', 'fate', 'bonus']);
+    expect(f1.lines).toEqual(f2.lines);
+    expect(f1.lines.map((l) => l.id)).toContain('head');
+    expect(f1.lines.map((l) => l.id)).not.toContain('bonus');
     for (const line of f1.lines) {
       expect(line.points.length).toBeGreaterThan(5);
       for (const p of line.points) {
@@ -179,7 +180,63 @@ describe('hand landmark geometry', () => {
     expect(f.detectedHandSide).toBe('right');
     expect(f.landmarks).toHaveLength(21);
     expect(f.geometry).toBeDefined();
-    expect(f.lines).toHaveLength(5);
+    expect(f.lines.length).toBeGreaterThan(0);
+  });
+});
+
+describe('image evidence', () => {
+  function fixture(kind: 'plain' | 'noise' | 'shadow' | 'straight' | 'fork' | 'cross') {
+    const width = 400;
+    const data = new Uint8ClampedArray(width * width * 4);
+    // Palm quad spans approximately (95, 140)..(300, 340), thumb on the left.
+    const landmarks = rightPalmLandmarks().map(p => ({ x: 1-p.x, y: p.y }));
+    landmarks[5] = { x: 0.30, y: 0.35 };
+    landmarks[17] = { x: 0.71, y: 0.35 };
+    let seed = 0;
+    for (let y = 0; y < width; y++) {
+      for (let x = 0; x < width; x++) {
+        const main = x >= 140 && x <= 285 && Math.abs(y-183) <= 1;
+        const arm = (kind === 'fork' || kind === 'cross') && x >= 141 &&
+          x <= (kind === 'cross' ? 193 : 167) && Math.abs(y-183-(x-167)*0.7) <= 1;
+        const dark = kind === 'shadow' ? y > 183 : kind !== 'plain' && (main || arm);
+        if (kind === 'noise') {
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          const noise = (seed >>> 26) - 32;
+          data.set([196 + noise, 146 + noise, 111 + noise, 255], (y * width + x) * 4);
+          continue;
+        }
+        data.set(dark ? [103, 71, 52, 255] : [196, 146, 111, 255], (y*width+x)*4);
+      }
+    }
+    return analyzePalmPixels({ width, height: width, data }, 'left', landmarks);
+  }
+
+  it('rejects flat palms and one-sided shadow edges', () => {
+    expect(fixture('plain').lines).toEqual([]);
+    expect(fixture('shadow').lines).toEqual([]);
+    expect(fixture('noise').lines).toEqual([]);
+  });
+
+  it('tracks a visible fold without inventing other lines or branches', () => {
+    const lines = fixture('straight').lines;
+    expect(lines.map(line => line.id)).toEqual(['heart']);
+    expect(lines[0].points.every(p => Math.abs(p.y*400-183) <= 2)).toBe(true);
+    expect(lines[0].fork).toBeUndefined();
+  });
+
+  it('locates the drawn fork and rejects a crossing at the same position', () => {
+    const features = fixture('fork');
+    const fork = features.lines.find(line => line.id === 'heart')?.fork;
+    expect(fork).toBeDefined();
+    for (const humorMode of ['witzig', 'drama', 'roast'] as const) {
+      const reading = generatePalmReading(features, {
+        humorMode, handSide: 'left', imageDataUrl: '', thumbnailDataUrl: '',
+      });
+      expect(reading.yoga?.branchPoints).toEqual(fork?.points);
+      expect(reading.yoga?.lineId).toBe('heart');
+    }
+    expect(Math.abs(fork!.points[0].x * 400 - 167)).toBeLessThan(6);
+    expect(fixture('cross').lines.find(line => line.id === 'heart')?.fork).toBeUndefined();
   });
 });
 
@@ -199,13 +256,13 @@ describe('readingGenerator', () => {
 
     for (const r of readings) {
       expect(r.archetypeTitle.length).toBeGreaterThan(5);
-      expect(r.lines).toHaveLength(5);
+      expect(r.lines.map(l => l.id)).toEqual(features.lines.map(l => l.id));
       expect(r.stats.length).toBeGreaterThanOrEqual(4);
       expect(r.forecast48h.length).toBeGreaterThan(20);
       expect(r.luckySnack.length).toBeGreaterThan(3);
       expect(r.luckyNumber).toBeGreaterThanOrEqual(1);
       expect(r.luckyNumber).toBeLessThanOrEqual(9);
-      expect(r.yoga?.name.length).toBeGreaterThan(3);
+      expect(r.yoga).toBeUndefined();
     }
 
     // Distinct archetype titles across modes

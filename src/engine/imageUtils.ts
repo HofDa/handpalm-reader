@@ -6,7 +6,7 @@ import type { PixelBuffer } from './palmVision';
  */
 export async function prepareImageForAnalysis(
   sourceUrl: string,
-  analysisMaxDim = 360
+  analysisMaxDim = 600
 ): Promise<{
   buffer: PixelBuffer;
   /** Display-size canvas, also used for hand landmark detection */
@@ -39,7 +39,7 @@ export async function prepareImageForAnalysis(
   tCtx?.drawImage(previewCanvas, 0, 0, tw, th);
   const thumbnailDataUrl = thumbCanvas.toDataURL('image/jpeg', 0.72);
 
-  // 3. Analysis buffer (fast ~280px max dim)
+  // 3. Analysis buffer (higher resolution for fine folds)
   const aScale = Math.min(1, analysisMaxDim / Math.max(pw, ph));
   const aw = Math.max(32, Math.round(pw * aScale));
   const ah = Math.max(32, Math.round(ph * aScale));

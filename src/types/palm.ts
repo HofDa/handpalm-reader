@@ -14,6 +14,7 @@ export interface NormalizedPoint {
 }
 
 export interface DetectedLine {
+  fork?: { t: number; points: NormalizedPoint[] };
   id: PalmLineId;
   name: string;
   color: string;
@@ -29,6 +30,7 @@ export interface DetectedLine {
 }
 
 export interface PalmFeatures {
+  measuredCreases?: boolean;
   /** Deterministic 32-bit fingerprint derived from the image pixels & lines */
   fingerprint: number;
   /** Skin coverage ratio in the palm ROI (0..1) */
@@ -80,6 +82,7 @@ export interface FunStat {
 export type YogaMark = 'fork' | 'trident' | 'fish' | 'star' | 'triangle';
 
 export interface YogaSign {
+  branchPoints?: NormalizedPoint[];
   /** German display name, e.g. "Lakshmi-Yoga" */
   name: string;
   /** Devanagari name, e.g. "लक्ष्मी योग" */

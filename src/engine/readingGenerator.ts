@@ -79,11 +79,11 @@ const ARCHETYPES: Record<HumorMode, Array<{ title: string; badge: string }>> = {
     { title: 'Eine Seele unter Gurus Schutz', badge: 'गुरु · Jupiter-Segen' },
   ],
   drama: [
-    { title: 'Gezeichnet mit Raj-Yoga', badge: 'राज योग · Königliches Zeichen' },
+    { title: 'Im Licht des Guru', badge: 'राज योग · Königliches Zeichen' },
     { title: 'Erwählt vom Guru-Parvat', badge: 'गुरु पर्वत · Hoher Jupiterberg' },
     { title: 'Die Hand des Bhagya', badge: 'भाग्य · Schicksal erfüllt' },
-    { title: 'Unter dem Dreizack Shivas', badge: 'त्रिशूल · Göttlicher Schutz' },
-    { title: 'Träger des Gaja-Lakshmi-Yoga', badge: 'गज लक्ष्मी · Elefantensegen' },
+    { title: 'Unter Shivas Schutz', badge: 'त्रिशूल · Göttlicher Schutz' },
+    { title: 'Unter Lakshmis Segen', badge: 'गज लक्ष्मी · Elefantensegen' },
   ],
   roast: [
     { title: 'Eine Seele in Shanis Prüfung', badge: 'शनि · Saturn prüft' },
@@ -430,9 +430,21 @@ const LINE_SCORE: Record<PalmLineId, (l: DetectedLine) => number> = {
   bonus: (l) => clampNumber(l.depthScore + 10, 40, 99),
 };
 
-function buildLineReading(line: DetectedLine, mode: HumorMode, rng: () => number): LineReading {
+const LINE_BLESSINGS: Record<PalmLineId, Record<HumorMode, string>> = {
+  heart: { witzig: 'Chandra flüstert dir zu: Sag einem Menschen, was dir an ihm liegt.', drama: 'Shukra wacht über die Liebe. Was du mit offenem Herzen gibst, findet seinen Weg.', roast: 'Shani fragt: Wem schenkst du deine Zuneigung, und wer erwidert sie?' },
+  head: { witzig: 'Lass einen Gedanken über Nacht ruhen. Im Morgenlicht liest er sich anders.', drama: 'Saraswati legt dir ein Wort auf die Zunge. Gib ihm Raum.', roast: 'Du kennst die Frage schon lange. Heute darfst du sie aussprechen.' },
+  life: { witzig: 'Ein vertrauter Ort kann dir Kraft geben. Kehre in Gedanken dorthin zurück.', drama: 'Agni hütet dein inneres Feuer. Nähre es mit dem, was dir Freude macht.', roast: 'Wähle heute selbst, wofür du deine Kraft einsetzt.' },
+  fate: { witzig: 'Manchmal beginnt ein neuer Weg mit einer leisen Neugier.', drama: 'Bhagya hält eine Tür offen. Den ersten Schritt überlässt es dir.', roast: 'Auf welches Zeichen wartest du noch? Ein kleiner Schritt genügt.' },
+  bonus: { witzig: 'Chandra bittet dich, einem stillen Einfall Gehör zu schenken.', drama: 'Der Mond birgt die Bilder deiner Träume. Eines davon will ans Licht.', roast: 'Welches Bauchgefühl hast du zuletzt überhört?' },
+};
+
+function buildLineReading(line: DetectedLine, mode: HumorMode, rng: () => number, measured: boolean): LineReading {
   const spec = LINE_TEXTS[line.id];
-  const chosen = pick(
+  const chosen = measured ? {
+    headline: line.fork ? 'Ein zweiter Ast ist sichtbar' : line.curvatureScore >= 20
+      ? 'Die sichtbare Falte beschreibt einen Bogen' : 'Die sichtbare Falte verläuft annähernd gerade',
+    summary: LINE_BLESSINGS[line.id][mode],
+  } : pick(
     spec.texts({
       deep: line.depthScore >= 62,
       curved: line.curvatureScore >= 52,
@@ -683,10 +695,15 @@ export function generatePalmReading(
   const sideSalt = options.handSide === 'left' ? 7 : 31;
   const rng = createRng((features.fingerprint ^ (modeSalt * 2654435761) ^ sideSalt) >>> 0);
 
-  // The yoga sign depends only on the hand itself, so switching voices keeps the same red mark.
-  const yogaRng = createRng((features.fingerprint ^ sideSalt) >>> 0);
-  const yogaTpl = pick(YOGAS, yogaRng);
-  const yoga: YogaSign = { ...yogaTpl, meaning: yogaTpl.meaning[mode] };
+  const forkLine = features.lines.find((line) => line.fork);
+  const yogaTpl = features.measuredCreases
+    ? YOGAS.find((tpl) => tpl.mark === 'fork' && tpl.lineId === forkLine?.id)
+    : pick(YOGAS, createRng((features.fingerprint ^ sideSalt) >>> 0));
+  const yoga = yogaTpl && {
+    ...yogaTpl,
+    meaning: yogaTpl.meaning[mode],
+    ...(forkLine?.fork && { t: forkLine.fork.t, branchPoints: forkLine.fork.points }),
+  };
 
   const archetype = pick(ARCHETYPES[mode], rng);
   const elementInfo = ELEMENT_COPY[features.element][mode];
@@ -697,7 +714,7 @@ export function generatePalmReading(
       ? 'Linke Hand: Nach alter Tradition liest man bei Frauen die linke Hand. Sie zeigt das Karma, das du aus früheren Leben mitgebracht hast.'
       : 'Rechte Hand: Nach alter Tradition liest man bei Männern die rechte Hand. Sie zeigt das Karma, das du in diesem Leben selbst erschaffst.';
 
-  const lines = features.lines.map((l) => buildLineReading(l, mode, rng));
+  const lines = features.lines.map((l) => buildLineReading(l, mode, rng, !!features.measuredCreases));
 
   const heart = features.lines.find((l) => l.id === 'heart');
   const head = features.lines.find((l) => l.id === 'head');
@@ -748,7 +765,7 @@ export function generatePalmReading(
     // Mulank (root number) in Vedic numerology: 1–9
     luckyNumber: (Math.abs(features.fingerprint) % 9) + 1,
     luckySnack: pick(GEMSTONES, rng),
-    dailyWarning: yoga.upay,
+    dailyWarning: yoga?.upay ?? 'Nimm dir heute einen stillen Augenblick für das, was dir am Herzen liegt.',
     oracleStamp: pick(ORACLE_STAMPS[mode], rng),
     yoga,
   };

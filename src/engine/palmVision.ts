@@ -107,7 +107,7 @@ export function assessFrameQuality(buf: PixelBuffer): FrameQuality {
   const skinCoverage = total > 0 ? skinCount / total : 0;
   const sharpness = total > 0 ? clamp(edgeEnergy / (total * 22), 0, 1) : 0;
 
-  let hint = 'Sehr gut – alle Rekhas sind klar zu sehen. Jetzt aufnehmen.';
+  let hint = 'Die Hand ist gut beleuchtet. Jetzt aufnehmen.';
   let status: FrameQuality['status'] = 'good';
   let ready = true;
 
@@ -137,62 +137,44 @@ export function assessFrameQuality(buf: PixelBuffer): FrameQuality {
  */
 function buildCreaseMap(
   gray: Float32Array,
-  skinMask: Uint8Array,
   width: number,
-  height: number
+  height: number,
+  palmSize: number,
+  box: Box
 ): Float32Array {
   const map = new Float32Array(width * height);
-  const radius = Math.max(2, Math.round(Math.min(width, height) / 48));
-
-  // Prefix sum (integral image) for fast local mean computation
-  const stride = width + 1;
-  const integral = new Float64Array((width + 1) * (height + 1));
-  for (let y = 0; y < height; y++) {
-    let rowSum = 0;
-    const rowOff = y * width;
-    const intRow = (y + 1) * stride;
-    const prevRow = y * stride;
-    for (let x = 0; x < width; x++) {
-      rowSum += gray[rowOff + x];
-      integral[intRow + x + 1] = integral[prevRow + x + 1] + rowSum;
+  const smooth = new Float32Array(gray.length);
+  const residuals = new Uint32Array(256);
+  let samples = 0;
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const i = y * width + x;
+      smooth[i] = (4 * gray[i] + gray[i - 1] + gray[i + 1] + gray[i - width] + gray[i + width]) / 8;
+      if (x >= box.x0 && x < box.x1 && y >= box.y0 && y < box.y1) {
+        residuals[Math.round(Math.abs(gray[i] - smooth[i]))]++;
+        samples++;
+      }
     }
   }
-
-  let maxVal = 0.001;
-  for (let y = radius; y < height - radius; y++) {
-    for (let x = radius; x < width - radius; x++) {
-      const idx = y * width + x;
-      const x0 = x - radius;
-      const y0 = y - radius;
-      const x1 = x + radius + 1;
-      const y1 = y + radius + 1;
-      const area = (x1 - x0) * (y1 - y0);
-      const localSum =
-        integral[y1 * stride + x1] -
-        integral[y0 * stride + x1] -
-        integral[y1 * stride + x0] +
-        integral[y0 * stride + x0];
-      const localMean = localSum / area;
-
-      // Positive when pixel is darker than its local neighborhood (palm crease / valley)
-      const valley = Math.max(0, localMean - gray[idx]);
-
-      // Local gradient gives extra crispness to ridge boundaries
-      const gx = gray[idx + 1] - gray[idx - 1];
-      const gy = gray[idx + width] - gray[idx - width];
-      const grad = Math.sqrt(gx * gx + gy * gy) * 0.25;
-
-      const skinWeight = skinMask[idx] ? 1.0 : 0.28;
-      const val = (valley * 1.4 + Math.min(valley, grad)) * skinWeight;
-      map[idx] = val;
-      if (val > maxVal) maxVal = val;
+  // Both banks must be brighter than the fold. A one-sided shadow edge
+  // therefore produces almost no response, regardless of its contrast.
+  const radius = clamp(Math.round(palmSize / 48), 2, 6);
+  const offsets = [radius, radius * width, radius * (width + 1), radius * (width - 1)];
+  let medianResidual = 0;
+  let count = residuals[0];
+  while (count < samples / 2) count += residuals[++medianResidual];
+  const noiseFloor = Math.max(3, medianResidual * 3);
+  const distances = offsets.concat(offsets.map(offset => offset * 2));
+  const margin = 2 * radius + 1;
+  for (let y = margin; y < height - margin; y++) {
+    for (let x = margin; x < width - margin; x++) {
+      const i = y * width + x;
+      let ridge = 0;
+      for (const d of distances) {
+        ridge = Math.max(ridge, Math.min(smooth[i - d], smooth[i + d]) - smooth[i]);
+      }
+      map[i] = clamp((ridge - noiseFloor) / 32, 0, 1);
     }
-  }
-
-  // Normalize to [0, 1]
-  const invMax = 1 / Math.max(maxVal, 10);
-  for (let i = 0; i < map.length; i++) {
-    map[i] = clamp(map[i] * invMax, 0, 1);
   }
   return map;
 }
@@ -314,7 +296,7 @@ function traceGuidedCrease(
   guidePoints: Array<{ x: number; y: number }>,
   bandPx: number,
   smoothPenalty: number
-): { points: NormalizedPoint[]; meanStrength: number; activeRatio: number; curvature: number } {
+) {
   const steps = guidePoints.length;
   const states = bandPx * 2 + 1;
 
@@ -340,7 +322,14 @@ function traceGuidedCrease(
       const offset = s - bandPx;
       const px = clamp(Math.round(g.x + n.nx * offset), 0, width - 1);
       const py = clamp(Math.round(g.y + n.ny * offset), 0, height - 1);
-      const v = creaseMap[py * width + px];
+      // Prefer ridges that also continue approximately along the guide tangent.
+      const dx = Math.round(n.ny * 2);
+      const dy = Math.round(-n.nx * 2);
+      const along = (direction: number) => creaseMap[
+        clamp(py + direction * dy, 0, height - 1) * width + clamp(px + direction * dx, 0, width - 1)
+      ];
+      const center = creaseMap[py * width + px];
+      const v = Math.min(center, (center + along(-1) + along(1)) / 3);
       // Slight quadratic prior toward the anatomical guide center to avoid jumping to borders
       const centerPrior = 1 - 0.16 * (offset / Math.max(1, bandPx)) ** 2;
       sampleVal[t * states + s] = v;
@@ -393,8 +382,25 @@ function traceGuidedCrease(
     cur = back[t * states + cur];
   }
 
+  // Keep the longest supported stretch. Bridge at most two missing samples.
+  let startIndex = 0;
+  let lastHit = -4;
+  let bestStart = 0;
+  let bestLength = 0;
+  for (let i = 0; i < steps; i++) {
+    if (rawPoints[i].v < 0.19) continue;
+    if (i - lastHit > 3) startIndex = i;
+    lastHit = i;
+    const length = i - startIndex + 1;
+    if (length > bestLength) {
+      bestLength = length;
+      bestStart = startIndex;
+    }
+  }
+  if (bestLength < Math.max(8, steps * 0.42)) return null;
+  const segment = rawPoints.slice(bestStart, bestStart + bestLength);
   // Smooth the traced path with two passes of 5-tap Gaussian-like filter
-  let pts = rawPoints.map((p) => ({ x: p.x, y: p.y }));
+  let pts = segment.map((p) => ({ x: p.x, y: p.y }));
   for (let pass = 0; pass < 2; pass++) {
     const next = pts.map((p, i) => {
       if (i === 0 || i === pts.length - 1) return p;
@@ -413,12 +419,12 @@ function traceGuidedCrease(
 
   let sumV = 0;
   let active = 0;
-  for (const p of rawPoints) {
+  for (const p of segment) {
     sumV += p.v;
-    if (p.v > 0.14) active++;
+    if (p.v >= 0.19) active++;
   }
-  const meanStrength = sumV / steps;
-  const activeRatio = active / steps;
+  const meanStrength = sumV / segment.length;
+  const activeRatio = active / segment.length;
 
   // Measure curvature via max perpendicular deviation from start-to-end chord
   const start = pts[0];
@@ -439,6 +445,61 @@ function traceGuidedCrease(
     activeRatio,
     curvature,
   };
+}
+
+/** Look for a short second arm that separates from the distal part of a fold.
+ * Require visible ridge along the arm, a gap between the arms, and no
+ * continuation on the opposite side (which would suggest a crossing).
+ */
+function findFork(points: NormalizedPoint[], map: Float32Array, width: number, height: number, palmSize: number) {
+  const path = toPixels(points, width, height);
+  const reach = Math.max(8, Math.round(palmSize * 0.1));
+  const strength = (x: number, y: number) => {
+    const px = Math.round(x);
+    const py = Math.round(y);
+    return px >= 0 && py >= 0 && px < width && py < height ? map[py * width + px] : 0;
+  };
+  for (let i = Math.ceil(path.length * 0.55); i < path.length - 3; i++) {
+    const root = path[i];
+    let j = i + 1;
+    while (j < path.length && dist2(root, path[j]) < reach) j++;
+    if (j === path.length) break;
+    const tangent = Math.atan2(path[j].y - root.y, path[j].x - root.x);
+    // A crossing has two incoming arms. Count separated runs of ridge
+    // response on a semicircle behind the junction, allowing curved arms.
+    let incoming = 0;
+    let onRidge = false;
+    const backRadius = reach * 0.7;
+    for (let deg = 95; deg <= 265; deg += 3) {
+      const a = tangent + deg * Math.PI / 180;
+      const hit = strength(root.x + backRadius * Math.cos(a), root.y + backRadius * Math.sin(a)) >= 0.22;
+      if (hit && !onRidge) incoming++;
+      onRidge = hit;
+    }
+    if (incoming !== 1) continue;
+    for (const degrees of [-55, -40, -28, 28, 40, 55]) {
+      const angle = tangent + degrees * Math.PI / 180;
+      const dx = Math.cos(angle);
+      const dy = Math.sin(angle);
+      let hits = 0;
+      let reverse = 0;
+      let separated = 0;
+      for (let d = 1; d <= reach; d++) {
+        const x = root.x + d * dx;
+        const y = root.y + d * dy;
+        if (strength(x, y) >= 0.25) hits++;
+        if (d < reach / 2) continue;
+        if (strength(root.x - d * dx, root.y - d * dy) >= 0.19) reverse++;
+        const main = path[i + Math.round((j - i) * d / reach)];
+        if (strength(main.x, main.y) >= 0.19 && strength((main.x + x) / 2, (main.y + y) / 2) < 0.14) separated++;
+      }
+      if (hits >= reach * 0.9 && reverse <= reach * 0.15 && separated >= reach * 0.32) {
+        return { t: i / (path.length - 1), points: [points[i], {
+          x: (root.x + reach * dx) / width, y: (root.y + reach * dy) / height,
+        }] };
+      }
+    }
+  }
 }
 
 /**
@@ -538,7 +599,7 @@ function bilinear(q: [Pt, Pt, Pt, Pt], u: number, v: number): Pt {
 
 /**
  * Main palm computer-vision analyzer.
- * Pure & deterministic: runs on any RGBA pixel buffer in ~15-35ms.
+ * Pure and deterministic for a given RGBA buffer and landmark set.
  */
 export function analyzePalmPixels(
   buf: PixelBuffer,
@@ -583,7 +644,10 @@ export function analyzePalmPixels(
       y1: clamp(Math.ceil(Math.max(...ys)), y0 + 24, height),
     };
   }
-  const creaseMap = buildCreaseMap(gray, skinMask, width, height);
+  const palmSize = quad
+    ? Math.min(dist2(quad[0], quad[1]), dist2(quad[0], quad[3]))
+    : Math.min(box.x1 - box.x0, box.y1 - box.y0);
+  const creaseMap = buildCreaseMap(gray, width, height, palmSize, box);
 
   // Compute crease density & perceptual hash inside the palm box
   let creaseSum = 0;
@@ -634,9 +698,6 @@ export function analyzePalmPixels(
     };
   };
 
-  const palmSize = quad
-    ? Math.min(dist2(quad[0], quad[1]), dist2(quad[0], quad[3]))
-    : Math.min(bw, bh);
   const band = clamp(Math.round(palmSize * 0.11), 6, 22);
 
   // Define the 5 anatomical corridors (u=0 is thumb side, u=1 is pinky side)
@@ -689,12 +750,13 @@ export function analyzePalmPixels(
     },
   ];
 
-  const lines: DetectedLine[] = specs.map((spec, idx) => {
+  const lines: DetectedLine[] = specs.flatMap((spec) => {
+    if (palmSize < 32 || (!hasHand && skinCoverage < 0.16)) return [];
     const guide = sampleQuadratic(
       mapPoint(spec.p0[0], spec.p0[1]),
       mapPoint(spec.p1[0], spec.p1[1]),
       mapPoint(spec.p2[0], spec.p2[1]),
-      18
+      clamp(Math.round(palmSize * 0.38), 24, 96)
     );
     const traced = traceGuidedCrease(
       creaseMap,
@@ -705,17 +767,20 @@ export function analyzePalmPixels(
       0.018
     );
 
-    const snr = traced.meanStrength / Math.max(0.04, bgCreaseMean);
-    const confidence = clamp((snr - 0.85) * 0.65, 0.25, 0.98);
-
-    // Combine real visual signal with subtle deterministic tie-breaker from fingerprint
-    // Without landmarks the corridor is only a guess, so a small deterministic tie-breaker is mixed in.
-    const jitter = hasHand ? 0 : ((hash >>> (idx * 5)) & 15) - 7;
-    const depthScore = Math.round(clamp(traced.meanStrength * 220 + confidence * 30 + jitter, 22, 99));
-    const lengthScore = Math.round(clamp(traced.activeRatio * 92 + 12 + jitter * 0.6, 25, 99));
-    const curvatureScore = Math.round(clamp(traced.curvature * 95 + 14 + jitter * 0.5, 15, 98));
-
+    if (!traced || traced.activeRatio < 0.82 || traced.meanStrength < Math.max(0.25, bgCreaseMean * 2.5)) return [];
+    let length = 0;
+    for (let i = 1; i < traced.points.length; i++) {
+      const a = traced.points[i - 1];
+      const b = traced.points[i];
+      length += Math.hypot((b.x - a.x) * width, (b.y - a.y) * height);
+    }
+    const confidence = traced.activeRatio * traced.meanStrength;
+    const depthScore = Math.round(traced.meanStrength * 100);
+    const lengthScore = Math.round(clamp(length / palmSize, 0, 1) * 100);
+    const curvatureScore = Math.round(traced.curvature * 100);
     return {
+      fork: hasHand && (spec.id === 'heart' || spec.id === 'head')
+        ? findFork(traced.points, creaseMap, width, height, palmSize) : undefined,
       id: spec.id,
       name: LINE_META[spec.id].name,
       color: LINE_META[spec.id].color,
@@ -742,6 +807,7 @@ export function analyzePalmPixels(
   }
 
   return {
+    measuredCreases: true,
     fingerprint: hash,
     skinCoverage,
     brightness,
